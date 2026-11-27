@@ -1,5 +1,8 @@
 # Gerador de Relatórios (sem chat)
 
+> **v2 em teste:** `v2.html` (https://natangomess1.github.io/gerador-relatorios/v2.html). O `index.html` continua sendo a versão em uso e só muda com autorização do Natan.
+> O que a v2 muda: capa com Anúncios e Perfil lado a lado; estimativa de retorno só com os anúncios (sem somar com o Perfil); fator toque→ligação (`__ADS_FATOR_TOQUE__`, `__ADS_FATOR_VERSAO__`, `__ADS_FATOR_ORIGEM__`, `__ADS_TOQUES_LIGAR__`); página "Seu site no Google" (`__SITE_NO_AR_DESDE__`, `__SITE_ORG_WHATSAPP__`, `__SITE_ORG_TELEFONE__`, `__SITE_ADS_WHATSAPP__`, `__SITE_ADS_TELEFONE__`, `__SITE_EVOLUCAO_HTML__`); avaliações novas, nota e pendentes (`__GBP_AVALIACOES_NOVAS__`, `__GBP_NOTA_MEDIA__`, `__GBP_AVALIACOES_PENDENTES__`); mensagem do WhatsApp no modelo aprovado (curta ou completa); PDF montado no navegador, no tamanho de celular e com as barras, também no Android.
+
 Página única que transforma a tabela de placeholders do app em relatório PDF no formato de celular.
 
 **Como usar**
