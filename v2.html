@@ -468,7 +468,7 @@ function validar(D) {
     const somaR = soma + (ok(g.rotas) ? g.rotas : 0);
     if (soma && soma !== g.acoes && somaR !== g.acoes) A.push(['warn', `GBP: ligar + WhatsApp + site somam ${soma} (${somaR} com rotas), mas o total é ${g.acoes}.`]);
   }
-  if (D.ads && D.gbp) A.push(['info', 'Ads e GBP são mostrados separados, sem somar, porque a mesma pessoa pode aparecer nos dois. A estimativa de retorno usa só os anúncios.']);
+  if (D.ads && D.gbp) A.push(['info', 'Ads e GBP são mostrados separados, sem somar, porque a mesma pessoa pode aparecer nos dois. A estimativa de retorno soma os dois, com o aviso de contagem dupla.']);
   if (D.ads && ok(D.ads.fator)) A.push(['info', `Ads: ligações estimadas com fator ${String(D.ads.fator).replace('.', ',')}${D.ads.fatorVersao ? ' (' + D.ads.fatorVersao + ')' : ''}.${ok(D.ads.toques) ? ' Toques no botão: ' + int(D.ads.toques) + '.' : ''}`]);
   if (ok(D.avalPend) && D.avalPend > 0) A.push(['warn', `Há ${int(D.avalPend)} ${D.avalPend === 1 ? 'avaliação' : 'avaliações'} sem resposta no Perfil. Responda antes de enviar o relatório.`]);
   if (D.ads && ok(D.ads.visitas) && D.ads.visitas > 0) A.push(['info', `Visitas à loja (${int(D.ads.visitas)}) aparecem num bloco separado e não entram nos contatos nem nas estimativas.`]);
@@ -525,8 +525,8 @@ function cenarios(D) {
   if (!ok(D.hip.pct) || !ok(D.hip.ticket) || !ok(D.invest.cur) || !D.invest.cur) return null;
   const taxas = D.hip.pct > 0.1 ? [0.1, D.hip.pct] : [D.hip.pct];
   return taxas.map(t => {
-    // Com anúncios, a conta usa só os contatos dos anúncios: somar com o Perfil contaria a mesma pessoa duas vezes.
-    const serv = D.ads ? Math.floor(D.ads.acoes * t) : Math.floor(D.gbp.acoes * t);
+    // Anúncios + Perfil, cada canal arredondado para baixo (decisão do Natan, 19/12/2026). O aviso de contagem dupla fica na página.
+    const serv = (D.ads ? Math.floor(D.ads.acoes * t) : 0) + (D.gbp ? Math.floor(D.gbp.acoes * t) : 0);
     const fat = serv * D.hip.ticket;
     return { t, serv, fat, m: fat / D.invest.cur };
   });
@@ -915,9 +915,9 @@ function pgRetorno(D, n) {
   else h = 'Por enquanto, o retorno estimado não cobre o investimento.';
   const umEm = t => { const k = Math.round(t * 10); return `<b>${k} em cada 10</b> contatos ${k === 1 ? 'fechou' : 'fecharam'}`; };
   const cards = C.map(c => `<div class="stat"><div class="t">Se ${umEm(c.t)}</div><div class="n">≈ ${brl0(c.fat)}</div><div class="d">${int(c.serv)} ${c.serv === 1 ? 'serviço' : 'serviços'} · ${vezes(c.m)}</div></div>`).join('');
-  const dupla = D.ads && D.gbp ? ' A conta usa só os contatos dos anúncios. Os contatos do Perfil ficam de fora para não contar a mesma pessoa duas vezes.' : '';
+  const dupla = D.ads && D.gbp ? ' Se uma pessoa foi contada no anúncio e no perfil, o número real fica um pouco menor.' : '';
   return pagina(D, n, `<div class="tag">Quanto isso pode ter virado (estimativa)</div><h2>${h}</h2>
-    <p>Ainda não sabemos quantos contatos viraram serviço. Por isso, fizemos a conta ${C.length > 1 ? 'em dois cenários' : 'num cenário'}${D.ads ? ', com os ' + int(D.ads.acoes) + ' contatos dos anúncios' + (ok(D.ads.fator) ? ' (parte estimada)' : '') : ''} e serviço médio de <b>${brl0(D.hip.ticket)}</b>:</p>
+    <p>Ainda não sabemos quantos contatos viraram serviço. Por isso, fizemos a conta ${C.length > 1 ? 'em dois cenários' : 'num cenário'}, com serviço médio de <b>${brl0(D.hip.ticket)}</b>${D.ads && ok(D.ads.fator) ? ' (parte das ligações dos anúncios é estimada)' : ''}:</p>
     <div class="stats one">${cards}</div>
     <div class="note">São estimativas, não vendas confirmadas.${dupla} Com os seus registros de serviços fechados, trocamos a estimativa por número de verdade.</div>`);
 }
