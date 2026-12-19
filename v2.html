@@ -730,8 +730,30 @@ function pgCapa(D) {
   return pagina(D, 1, corpo, D.resp ? 'Preparado por ' + esc(D.resp) : esc(D.cliente)).replace(`<span>1</span>`, `<span>${esc(D.data)}</span>`);
 }
 
+// Manchete da capa com os dois canais: diz o que cada canal fez, Anúncios e Perfil, sem somar.
+// Usa a mesma régua da manchete() para "ficou perto": diferença até a raiz do mês anterior ou 10% dele.
+function mancheteDuo(D) {
+  const dir = ch => {
+    const c = ch.acoes, p = ch.prev.acoes;
+    if (!ok(p) || !p) return null;
+    return Math.abs(c - p) <= Math.max(Math.sqrt(p), p * 0.1) ? 'perto' : c > p ? 'alta' : 'queda';
+  };
+  const a = dir(D.ads), g = dir(D.gbp);
+  if (!a || !g || !D.mesAnt) return null;
+  const AN = { alta: 'avançaram', queda: 'recuaram', perto: 'ficaram estáveis' };
+  const PF = { alta: 'avançou', queda: 'recuou', perto: 'ficou estável' };
+  if (a === g) {
+    if (a === 'perto') return `Os anúncios e o Perfil do Google ficaram parecidos com ${D.mesAnt.toLowerCase()}.`;
+    if (a === 'alta') return 'Os anúncios e o Perfil do Google avançaram.';
+    const alta = destaqueAlta(D);
+    return alta ? `Os anúncios e o Perfil do Google recuaram, mas ${alta.frase}.` : 'Os anúncios e o Perfil do Google recuaram.';
+  }
+  const liga = g === 'queda' || (a === 'queda' && g === 'perto') || (a === 'queda' && g === 'alta') ? ', mas' : ', e';
+  return `Os anúncios ${AN[a]}${liga} o Perfil do Google ${PF[g]}.`;
+}
+
 function pgCapaDuo(D) {
-  const { h, ri } = manchete(D);
+  const m = manchete(D), ri = m.ri, h = mancheteDuo(D) || m.h;
   const mes = D.mes.nome, ant = D.mesAnt;
   let sub = '';
   if (ri !== null && ant) {
