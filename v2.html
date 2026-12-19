@@ -174,6 +174,7 @@
     <a href="#sec-fizemos">O que fizemos</a>
     <a href="#sec-ajustes">Ajustes</a>
     <a href="#sec-passos">Passos</a>
+    <a href="#sec-web">Versão web</a>
     <a href="#previewTitle">Prévia</a>
   </nav>
 </div>
@@ -241,6 +242,19 @@
     <p class="hint">Os próximos passos vêm pré-preenchidos com sugestões calculadas a partir dos números. Revise antes de enviar.</p>
     <p class="hint">Para baixar: toque em <b>Baixar PDF</b> na barra de baixo. A v2 monta o PDF no próprio navegador, no tamanho de celular e com as barras, também no Android. Se der erro, use <b>Imprimir</b> (no computador, marque "Gráficos de plano de fundo").</p>
     <div class="row"><button id="btnImprimir" type="button">Imprimir (alternativa)</button></div>
+    </div>
+
+    <div class="sec" id="sec-web">
+    <h2>Versão web (link)</h2>
+    <p class="hint">O mesmo relatório do PDF, numa página feita para o celular. Cada cliente tem um endereço fixo por mês: se o relatório do mês for refeito, publique o arquivo novo no mesmo lugar e o link continua o mesmo.</p>
+    <label for="webUrl">Endereço deste relatório</label>
+    <input type="text" id="webUrl" readonly>
+    <p class="hint" id="webPasta"></p>
+    <div class="row">
+      <button class="primary" id="btnWebBaixar" type="button">Baixar HTML</button>
+      <button id="btnWebLink" type="button">Copiar link</button>
+    </div>
+    <p class="hint" id="webAviso"></p>
     </div>
   </div>
 </div>
@@ -1045,6 +1059,7 @@ function atualizar() {
   $('previewTitle').hidden = false;
   refazerMsg(false);
   mostrarAlertas(modelo);
+  mostrarWeb();
   ajustarZoom();
 }
 
@@ -1170,6 +1185,244 @@ $('avaliacoes').onchange = () => {
   $('passos').value = sugestoes(modelo);
   atualizar();
 };
+/* ============================================================
+   7. Versão web (HTML para o celular)
+   Usa as mesmas páginas do PDF (render), com os mesmos textos, contas e regras.
+   Só o visual muda: CSS próprio para o celular, sem zoom.
+   ============================================================ */
+const WEB = {
+  // Endereço público onde os relatórios ficam (GitHub Pages deste repositório).
+  base: 'https://natangomess1.github.io/gerador-relatorios/r/',
+  // Imagem da prévia do link no WhatsApp (a mesma para todos os clientes, sem dado de cliente).
+  ogImage: 'https://natangomess1.github.io/gerador-relatorios/og-relatorio.png',
+  // Container do Google Tag Manager, o mesmo para todos os relatórios (ex.: 'GTM-ABC1234').
+  // Vazio: o relatório sai sem GTM, mas os eventos continuam no dataLayer.
+  gtm: ''
+};
+
+// "Outubro/2026" → "2026-10"
+function competenciaDe(periodo) {
+  const m = String(periodo || '').toLowerCase().match(/([a-zç]+)\s*\/\s*(\d{4})/);
+  const i = m ? MESES.indexOf(m[1]) : -1;
+  return i >= 0 ? `${m[2]}-${String(i + 1).padStart(2, '0')}` : '';
+}
+const normCliente = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+// Identificador do relatório: um código fixo para cliente + mês, sem o nome do cliente.
+function idRelatorio(cliente, comp) {
+  const str = normCliente(cliente) + '|' + comp;
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36).padStart(11, '0');
+}
+function enderecoWeb(D) {
+  const comp = competenciaDe(D.periodo);
+  if (!comp) return null;
+  const id = idRelatorio(D.cliente, comp);
+  return { comp, id, pasta: `r/${comp}/${id}/`, url: `${WEB.base}${comp}/${id}/` };
+}
+
+// No PDF, tamanhos vêm em mm/pt no atributo style. Na web ficam só larguras/alturas em % (barras) e cores.
+function limparEstilos(html) {
+  return html.replace(/\sstyle="([^"]*)"/g, (_, st) => {
+    const fica = st.split(';').map(x => x.trim()).filter(x => /^(width|height)\s*:\s*[\d.]+%$/.test(x) || /^background\s*:\s*var\(/.test(x));
+    return fica.length ? ` style="${fica.join(';')}"` : '';
+  });
+}
+
+const WEB_CSS = `
+:root{color-scheme:light;--blue:#1f56c2;--ink:#14171c;--body:#4a505a;--muted:#7a808a;--prev:#b5b9c1;--line:#d8dbe0;--panel:#f0f1f2;--warn-bg:#fff3cc;--warn-ink:#684a0d;--accent:var(--blue)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#e9eaec;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:Inter,Arial,sans-serif;color:var(--ink);font-size:17px;line-height:1.45}
+.report{display:grid;gap:8px;max-width:680px;margin:0 auto}
+.page{background:#fff;padding:34px 22px 22px;display:flex;flex-direction:column;min-width:0;overflow-wrap:break-word}
+.tag{color:var(--blue);font-size:12px;font-weight:700;letter-spacing:.055em;text-transform:uppercase;line-height:1.3;margin-bottom:16px}
+.page h1{font-size:clamp(29px,8.3vw,42px);line-height:1.11;letter-spacing:-.04em;font-weight:700;margin-bottom:18px}
+.page h2{font-size:clamp(25px,7.4vw,34px);line-height:1.15;letter-spacing:-.035em;font-weight:700;margin-bottom:17px}
+.page p{color:var(--body);margin-bottom:17px}
+.page p b,.page li b{color:var(--ink)}
+.nb{white-space:nowrap}
+.logo{display:block;max-height:48px;max-width:160px;object-fit:contain;object-position:left center;margin-bottom:18px}
+.q{font-size:23px;line-height:1.3;color:var(--body);letter-spacing:-.02em;margin-bottom:6px}
+.hero{font-size:clamp(64px,21vw,96px);font-weight:700;line-height:.99;letter-spacing:-.06em;color:var(--blue);margin:14px 0 20px}
+.hero small{display:block;font-size:20px;font-weight:400;line-height:1.3;letter-spacing:0;color:var(--ink);margin-top:10px}
+.card{background:var(--panel);border-radius:12px;padding:16px;margin-bottom:14px}
+.card p{margin-bottom:12px}
+.note{background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;padding:15px 16px;font-size:15px;line-height:1.48;margin:4px 0 20px}
+.note b{color:#5c400d}
+.miudo,.caption,.est,.sub-l{font-size:14px;color:var(--muted);line-height:1.45}
+.caption{text-align:center;margin-top:8px}
+.up{color:#1d7a3a;font-weight:700}.down{color:#8a1c12;font-weight:700}
+/* Barras horizontais (anúncios) */
+.bars{display:grid;gap:16px;margin:6px 0 18px}
+.bar .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--body);margin-bottom:7px}
+.bar .lbl>span:last-child{white-space:nowrap}
+.bar .lbl b{color:var(--ink);font-size:16px}
+.bar .lbl .was{color:var(--muted)}
+.pair{display:grid;gap:4px}
+.track{height:20px}
+.fill{height:100%;border-radius:0 5px 5px 0;background:var(--blue);min-width:3px}
+.fill.prev{background:var(--prev)}
+.legend{display:flex;gap:20px;font-size:13px;color:var(--body);margin:-4px 0 18px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;background:var(--blue)}
+/* Colunas (mês a mês) */
+.cols{display:flex;align-items:flex-end;gap:14px;height:150px;border-bottom:1px solid #9ca2ab;padding:0 6px;margin-top:14px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.col .v{font-size:17px;font-weight:700;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.col .c{width:100%;max-width:90px;border-radius:4px 4px 0 0;background:var(--prev);min-height:2px}
+.col .c.now{background:var(--blue)}
+.colx{display:flex;gap:14px;padding:7px 6px 0;margin-bottom:16px}
+.colx span{flex:1;text-align:center;font-size:12px;color:var(--body);min-width:0}
+/* Cartões de número */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 16px}
+.stats.one{grid-template-columns:1fr}
+.stat{background:var(--panel);border-radius:12px;padding:15px;min-width:0}
+.stat .n{font-size:32px;font-weight:700;line-height:1.1;letter-spacing:-.04em}
+.stat .t{font-size:15px;color:var(--body);line-height:1.3;margin-top:4px}
+.stat .d{font-size:13px;color:#666d77;line-height:1.4;margin-top:6px}
+.stats.one .t{margin:0 0 6px}
+/* Capa com os dois canais */
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:8px 0 22px}
+.duo .bl{min-width:0;display:flex;flex-direction:column}
+.duo .bl+.bl{border-left:1px solid var(--line);padding-left:13px}
+.duo .t{font-size:15px;font-weight:700;line-height:1.25;letter-spacing:-.02em;min-height:38px;display:flex;align-items:flex-end;margin-bottom:6px}
+.duo .n{font-size:40px;font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.duo .l{font-size:13px;color:var(--body);margin-bottom:10px}
+.duo .mini{display:flex;align-items:flex-end;gap:8px;height:120px;border-bottom:1px solid #9ca2ab;padding:0 3px}
+.duo .mini div{flex:1;border-radius:4px 4px 0 0;background:var(--prev);min-height:2px}
+.duo .mini div.now{background:var(--blue)}
+.duo .c{font-size:13px;color:var(--body);line-height:1.4;padding-top:8px}
+/* Listas */
+ol.acts,ul.done{list-style:none;display:grid;gap:12px;margin:2px 0 16px}
+ol.acts li,ul.done li{background:var(--panel);border-radius:12px;padding:15px 16px;font-size:16px;line-height:1.44;color:var(--body)}
+ol.acts .who,.canal{display:block;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--blue);margin-bottom:6px}
+.canal{margin:14px 0 9px}
+ol.acts .what{color:var(--ink);font-weight:700}
+ol.acts .how{display:block;font-size:14px;color:#666d77;margin-top:10px}
+.terms{display:grid;gap:9px;margin:4px 0 16px}
+.term{background:var(--panel);border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.term .t{font-size:16px;font-weight:700;min-width:0}
+.term span{font-size:14px;color:var(--body);white-space:nowrap}
+.term span b{color:var(--ink);font-size:17px}
+.visitas{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:12px;padding:12px 15px;margin:0 0 16px}
+.visitas b{font-size:28px;letter-spacing:-.03em}
+.visitas span{font-size:15px;color:var(--body);line-height:1.35}
+.visitas small{display:block;font-size:13px;color:var(--muted)}
+.nota-txt h3{font-size:clamp(25px,7.4vw,34px);line-height:1.15;letter-spacing:-.035em;margin-bottom:17px}
+/* Tabela final */
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.35;color:var(--body);margin-bottom:8px}
+th,td{padding:8px 3px;border-bottom:1px solid #e1e2e5;vertical-align:top}
+th{font-weight:400;font-size:12px;color:var(--muted);text-align:right}
+th:first-child,td:first-child{text-align:left;width:48%;white-space:normal}
+td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td:last-child{font-weight:700;color:var(--ink)}
+tr.sec td{color:var(--blue);font-weight:700;font-size:13px;letter-spacing:.045em;text-transform:uppercase;padding-top:16px;width:auto}
+.foot{margin-top:26px;border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:16px}
+@media(max-width:350px){.page{padding-left:16px;padding-right:16px}.duo{gap:10px}.duo .bl+.bl{padding-left:9px}.duo .t{font-size:14px}table{font-size:12px}th,td{padding-left:2px;padding-right:2px}}
+@media(min-width:600px){body{font-size:19px}.report{gap:10px}.page{padding:56px 48px 36px}.tag{font-size:14px;margin-bottom:20px}.q{font-size:26px}.note{font-size:16px}.stat .n{font-size:38px}.duo{gap:22px}.duo .bl+.bl{padding-left:20px}.duo .t{font-size:18px}.duo .n{font-size:46px}.duo .mini{height:150px}table{font-size:15px}th{font-size:13px}ol.acts li,ul.done li{font-size:18px}.bar .lbl{font-size:16px}.track{height:24px}}
+@media print{html{background:#fff}.report{display:block;max-width:none}.page{break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+`;
+
+// Monitoramento (vai dentro do relatório): visualização, rolagem 25/50/75/90 e tempo com a página visível.
+// Só manda o código do relatório e o mês. Nada de nome, telefone, e-mail ou token.
+// Não define consentimento: vale o que estiver configurado no container do GTM.
+function scriptMonitoramento(id, comp) {
+  return `(function(){
+var w=window,d=document;if(w.__ntnRelatorio)return;w.__ntnRelatorio=1;
+var dl=w.dataLayer=w.dataLayer||[],base={relatorio_id:${JSON.stringify(id)},competencia:${JSON.stringify(comp)}};
+function ev(nome,extra){var o={event:nome,relatorio_id:base.relatorio_id,competencia:base.competencia};for(var k in extra)o[k]=extra[k];dl.push(o);}
+ev('relatorio_visualizado',{});
+var marcos=[25,50,75,90],feitos={},agendado=false;
+function rolagem(){agendado=false;var h=d.documentElement,total=Math.max(h.scrollHeight,d.body.scrollHeight);if(!total)return;
+var pct=Math.min(100,((w.pageYOffset||h.scrollTop)+w.innerHeight)/total*100);
+for(var i=0;i<marcos.length;i++){var m=marcos[i];if(pct>=m&&!feitos[m]){feitos[m]=1;ev('relatorio_rolagem',{percentual_rolagem:m});}}
+if(feitos[90])w.removeEventListener('scroll',aoRolar);}
+function aoRolar(){if(!agendado){agendado=true;(w.requestAnimationFrame||setTimeout)(rolagem);}}
+w.addEventListener('scroll',aoRolar,{passive:true});w.addEventListener('load',rolagem);
+var tempos=[10,30,60,120,300],seg=0,j=0;
+var t=setInterval(function(){if(d.visibilityState!=='visible')return;seg++;
+while(j<tempos.length&&seg>=tempos[j]){ev('relatorio_tempo',{segundos_engajados:tempos[j]});j++;}
+if(j>=tempos.length)clearInterval(t);},1000);
+})();`;
+}
+
+function htmlWeb(D, fizemos, passos) {
+  const e = enderecoWeb(D);
+  if (!e) throw new Error('Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.');
+  const paginas = limparEstilos(render(D, fizemos, passos));
+  const gtm = /^GTM-[A-Z0-9]+$/.test(WEB.gtm) ? WEB.gtm : '';
+  const gtmHead = gtm ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');<\/script>` : '';
+  const gtmBody = gtm ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${gtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>` : '';
+  // Título sem o nome do cliente: o Analytics lê o título da página.
+  return `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex,nofollow">
+<title>Relatório mensal · ${esc(D.periodo)}</title>
+<meta name="description" content="Relatório mensal NTN.">
+<meta property="og:title" content="NTN | Seu relatório mensal está disponível">
+<meta property="og:description" content="Entenda os resultados do mês e as próximas ações.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${e.url}">
+<meta property="og:image" content="${WEB.ogImage}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<style>${WEB_CSS}</style>
+<script>${scriptMonitoramento(e.id, e.comp)}<\/script>
+${gtmHead}
+</head>
+<body>
+${gtmBody}
+<main class="report" aria-label="Relatório mensal ${esc(D.periodo)}">
+${paginas}
+</main>
+</body>
+</html>
+`;
+}
+
+function mostrarWeb() {
+  if (!modelo) return;
+  const e = enderecoWeb(modelo);
+  $('webUrl').value = e ? e.url : '';
+  $('webPasta').innerHTML = e ? `Pasta no repositório <b>gerador-relatorios</b>: <code>${e.pasta}</code> · arquivo <code>index.html</code>` : 'Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.';
+  $('webAviso').textContent = /^GTM-[A-Z0-9]+$/.test(WEB.gtm) ? '' : 'Monitoramento: o ID do Google Tag Manager ainda não foi configurado (WEB.gtm). O relatório sai sem GTM.';
+  $('btnWebBaixar').disabled = $('btnWebLink').disabled = !e;
+}
+$('btnWebBaixar').onclick = () => {
+  if (!modelo) return;
+  atualizar();
+  try {
+    const html = htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    a.download = 'index.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (err) {
+    $('webAviso').textContent = err.message;
+  }
+};
+$('btnWebLink').onclick = async () => {
+  const b = $('btnWebLink'), t = $('webUrl').value, original = b.textContent;
+  let feito = false;
+  try { await navigator.clipboard.writeText(t); feito = true; } catch (err) { $('webUrl').select(); try { feito = document.execCommand('copy'); } catch (e2) {} }
+  b.textContent = feito ? 'Copiado ✓' : 'Selecione e copie';
+  setTimeout(() => { b.textContent = original; }, 2000);
+};
+
 window.addEventListener('resize', ajustarZoom);
 window.addEventListener('beforeprint', () => document.querySelectorAll('.page').forEach(p => p.style.zoom = 1));
 window.addEventListener('afterprint', ajustarZoom);

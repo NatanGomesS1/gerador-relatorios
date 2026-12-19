@@ -5,6 +5,9 @@
 
 Página única que transforma a tabela de placeholders do app em relatório PDF no formato de celular.
 
+> **Versão web (só na v2):** a seção **Versão web** do `v2.html` baixa o mesmo relatório como página HTML para o celular. Detalhes em [Versão web do relatório](#versão-web-do-relatório-v2).
+
+
 **Como usar**
 1. Abra a página: `https://natangomess1.github.io/gerador-relatorios/`.
 2. Cole a tabela que o app gera (`__CLIENTE__ ...`) ou um JSON com os mesmos campos.
@@ -42,3 +45,43 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 **Regras de texto:** vêm do Agente de Relatórios (repositório `site-agropet`, pasta `agente-relatorios/` e skills em `.claude/skills/`). Ao mudar uma regra lá, atualize esta página também.
 
 `grade.html` é uma página separada (Grade de Posições).
+
+## Versão web do relatório (v2)
+
+**O que é:** o mesmo relatório do PDF, com os mesmos campos, contas, textos e páginas que aparecem ou somem conforme os dados. Só o visual muda: uma coluna, letra grande, sem zoom. As páginas da web são as mesmas que o PDF monta (`render`), com CSS próprio (`WEB_CSS`), e não viram imagem.
+
+**Endereço:** `https://natangomess1.github.io/gerador-relatorios/r/AAAA-MM/<código>/`.
+- `AAAA-MM` é o mês do relatório, tirado de `__PERIODO__`.
+- `<código>` é calculado a partir do nome do cliente e do mês (`idRelatorio`). O nome do cliente não aparece no endereço.
+- Refazer o relatório do mesmo cliente e mês gera o mesmo endereço, então o link enviado continua valendo.
+
+**Como publicar:**
+1. Gere o relatório no `v2.html` e toque em **Baixar HTML** (arquivo `index.html`).
+2. No GitHub, no repositório `gerador-relatorios`, use **Add file → Create new file**. Digite o caminho que aparece na tela (ex.: `r/2026-10/22bojsqsprd/index.html`), cole o conteúdo do arquivo e salve na `main`.
+3. Em 1 ou 2 minutos, o link de **Copiar link** abre o relatório. Para atualizar, edite o mesmo arquivo.
+
+> Atenção: este repositório é **público**. Tudo o que estiver em `r/` pode ser visto por qualquer pessoa no GitHub, mesmo com `noindex` na página.
+
+**Prévia no WhatsApp (Open Graph):** título "NTN | Seu relatório mensal está disponível", descrição fixa e a imagem `og-relatorio.png` (1200 × 630), a mesma para todos os clientes, sem dado de cliente. O título da aba é "Relatório mensal · <mês>", sem o nome do cliente, porque o Analytics lê o título da página.
+
+**Monitoramento (GTM + GA4):** o ID do container fica em `WEB.gtm` no `v2.html`, o mesmo para todos os clientes. Enquanto estiver vazio, o relatório sai sem GTM. Os eventos vão para o `dataLayer` e só levam o código do relatório e o mês:
+
+| Evento | Quando | Parâmetros |
+|---|---|---|
+| `relatorio_visualizado` | ao abrir (uma vez) | `relatorio_id`, `competencia` |
+| `relatorio_rolagem` | ao chegar em 25, 50, 75 e 90% da página (uma vez cada) | `relatorio_id`, `competencia`, `percentual_rolagem` |
+| `relatorio_tempo` | com 10, 30, 60, 120 e 300 s de página visível (uma vez cada) | `relatorio_id`, `competencia`, `segundos_engajados` |
+
+O tempo de engajamento do próprio GA4 (`user_engagement`) também é medido pela tag do Google.
+
+Para configurar no GTM (uma vez):
+1. Variáveis → Nova → **Variável da camada de dados** para cada nome: `relatorio_id`, `competencia`, `percentual_rolagem`, `segundos_engajados`.
+2. Acionador → **Evento personalizado**, nome `^relatorio_(visualizado|rolagem|tempo)$`, marcar "Usar correspondência de expressão regular".
+3. Tag → **Google Analytics: evento do GA4**, com o ID da propriedade, nome do evento `{{Event}}`, os 4 parâmetros acima ligados às variáveis e o acionador do passo 2.
+4. A tag do Google (página) continua como está. Se a "Medição otimizada" do GA4 tiver **Rolagens** ligada, desligue para não contar os 90% duas vezes.
+5. No GA4: Administrador → Definições personalizadas → criar dimensões de evento `relatorio_id` e `competencia`, e métricas ou dimensões para `percentual_rolagem` e `segundos_engajados`.
+
+**Consentimento:** o relatório não define consentimento. Valem as configurações do container (modo de consentimento, se estiver ativo).
+
+**Validação:** abra o link publicado no **Tag Assistant** (tagassistant.google.com) e confira os 3 eventos. No GA4, vá em Administrador → **DebugView**, que recebe os eventos enquanto o Tag Assistant estiver conectado.
+
