@@ -251,9 +251,14 @@
     <input type="text" id="webUrl" readonly>
     <p class="hint" id="webPasta"></p>
     <div class="row">
-      <button class="primary" id="btnWebBaixar" type="button">Baixar HTML</button>
+      <button class="primary" id="btnWebCopiar" type="button">Copiar HTML</button>
+      <button id="btnWebBaixar" type="button">Baixar HTML</button>
       <button id="btnWebLink" type="button">Copiar link</button>
     </div>
+    <p class="hint" id="webPublicar"></p>
+    <label for="webGtm">ID do Google Tag Manager (o mesmo para todos os clientes)</label>
+    <input type="text" id="webGtm" placeholder="GTM-XXXXXXX" autocomplete="off" spellcheck="false">
+    <p class="hint">Cole uma vez só: fica guardado neste aparelho. O GA4 e o Clarity são ligados dentro do Tag Manager, não aqui (veja o README).</p>
     <p class="hint" id="webAviso"></p>
     </div>
   </div>
@@ -1212,6 +1217,8 @@ $('avaliacoes').onchange = () => {
    Usa as mesmas páginas do PDF (render), com os mesmos textos, contas e regras.
    Só o visual muda: CSS próprio para o celular, sem zoom.
    ============================================================ */
+const CHAVE_GTM = 'ntn_gtm';
+function gtmAtual() { let v = ''; try { v = localStorage.getItem(CHAVE_GTM) || ''; } catch (e) {} return (v || WEB.gtm || '').trim().toUpperCase(); }
 const WEB = {
   // Endereço público onde os relatórios ficam (GitHub Pages deste repositório).
   base: 'https://natangomess1.github.io/gerador-relatorios/r/',
@@ -1377,7 +1384,7 @@ function htmlWeb(D, fizemos, passos) {
   const e = enderecoWeb(D);
   if (!e) throw new Error('Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.');
   const paginas = limparEstilos(render(D, fizemos, passos));
-  const gtm = /^GTM-[A-Z0-9]+$/.test(WEB.gtm) ? WEB.gtm : '';
+  const gtm = /^GTM-[A-Z0-9]+$/.test(gtmAtual()) ? gtmAtual() : '';
   const gtmHead = gtm ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');<\/script>` : '';
   const gtmBody = gtm ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${gtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>` : '';
   // Título sem o nome do cliente: o Analytics lê o título da página.
@@ -1420,8 +1427,12 @@ function mostrarWeb() {
   const e = enderecoWeb(modelo);
   $('webUrl').value = e ? e.url : '';
   $('webPasta').innerHTML = e ? `Pasta no repositório <b>gerador-relatorios</b>: <code>${e.pasta}</code> · arquivo <code>index.html</code>` : 'Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.';
-  $('webAviso').textContent = /^GTM-[A-Z0-9]+$/.test(WEB.gtm) ? '' : 'Monitoramento: o ID do Google Tag Manager ainda não foi configurado (WEB.gtm). O relatório sai sem GTM.';
-  $('btnWebBaixar').disabled = $('btnWebLink').disabled = !e;
+  const g = gtmAtual();
+  if (document.activeElement !== $('webGtm')) $('webGtm').value = g;
+  $('webAviso').textContent = !g ? 'Sem o ID do Tag Manager, o relatório sai sem GA4 e sem Clarity.' : /^GTM-[A-Z0-9]+$/.test(g) ? 'Monitoramento ligado: ' + g + '.' : 'Esse ID não parece do Tag Manager (começa com GTM-). O relatório sai sem monitoramento.';
+  const repo = 'https://github.com/NatanGomesS1/gerador-relatorios';
+  $('webPublicar').innerHTML = e ? `Publicar: toque em <b>Copiar HTML</b>, abra <a href="${repo}/new/main?filename=${encodeURIComponent(e.pasta + 'index.html')}" target="_blank" rel="noopener">criar o arquivo no GitHub</a> (primeira vez do mês) ou <a href="${repo}/edit/main/${e.pasta}index.html" target="_blank" rel="noopener">trocar o que já existe</a>, cole e toque em <b>Commit changes</b>. O link fica no ar em 1 a 2 minutos.` : '';
+  $('btnWebBaixar').disabled = $('btnWebLink').disabled = $('btnWebCopiar').disabled = !e;
 }
 $('btnWebBaixar').onclick = () => {
   if (!modelo) return;
@@ -1436,6 +1447,24 @@ $('btnWebBaixar').onclick = () => {
   } catch (err) {
     $('webAviso').textContent = err.message;
   }
+};
+$('webGtm').addEventListener('input', () => {
+  const v = $('webGtm').value.trim().toUpperCase();
+  try { v ? localStorage.setItem(CHAVE_GTM, v) : localStorage.removeItem(CHAVE_GTM); } catch (e) {}
+  mostrarWeb();
+});
+$('btnWebCopiar').onclick = async () => {
+  if (!modelo) return;
+  atualizar();
+  const b = $('btnWebCopiar'), original = b.textContent;
+  let html = '', feito = false;
+  try { html = htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value); } catch (err) { $('webAviso').textContent = err.message; return; }
+  try { await navigator.clipboard.writeText(html); feito = true; } catch (err) {
+    const t = document.createElement('textarea'); t.value = html; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); try { feito = document.execCommand('copy'); } catch (e2) {} t.remove();
+  }
+  b.textContent = feito ? 'HTML copiado ✓' : 'Não copiou: use Baixar HTML';
+  setTimeout(() => { b.textContent = original; }, 2500);
 };
 $('btnWebLink').onclick = async () => {
   const b = $('btnWebLink'), t = $('webUrl').value, original = b.textContent;

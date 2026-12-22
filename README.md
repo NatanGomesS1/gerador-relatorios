@@ -55,16 +55,17 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 - `<código>` é calculado a partir do nome do cliente e do mês (`idRelatorio`). O nome do cliente não aparece no endereço.
 - Refazer o relatório do mesmo cliente e mês gera o mesmo endereço, então o link enviado continua valendo.
 
-**Como publicar:**
-1. Gere o relatório no `v2.html` e toque em **Baixar HTML** (arquivo `index.html`).
-2. No GitHub, no repositório `gerador-relatorios`, use **Add file → Create new file**. Digite o caminho que aparece na tela (ex.: `r/2026-10/22bojsqsprd/index.html`), cole o conteúdo do arquivo e salve na `main`.
-3. Em 1 ou 2 minutos, o link de **Copiar link** abre o relatório. Para atualizar, edite o mesmo arquivo.
+**Como publicar (funciona no celular e no computador):**
+1. Gere o relatório no `v2.html` e toque em **Copiar HTML**. (No computador, **Baixar HTML** também serve.)
+2. Toque no link **criar o arquivo no GitHub** que aparece na tela. Ele já abre com o caminho certo (ex.: `r/2026-10/22bojsqsprd/index.html`). Cole e toque em **Commit changes**.
+3. Para refazer o relatório do mesmo mês, use o link **trocar o que já existe**, apague o conteúdo, cole o novo e salve.
+4. Em 1 ou 2 minutos, o link de **Copiar link** abre o relatório. O endereço não muda.
 
 > Atenção: este repositório é **público**. Tudo o que estiver em `r/` pode ser visto por qualquer pessoa no GitHub, mesmo com `noindex` na página.
 
 **Prévia no WhatsApp (Open Graph):** título "NTN | Seu relatório mensal está disponível", descrição fixa e a imagem `og-relatorio.png` (1200 × 630), a mesma para todos os clientes, sem dado de cliente. O título da aba é "Relatório mensal · <mês>", sem o nome do cliente, porque o Analytics lê o título da página.
 
-**Monitoramento (GTM + GA4):** o ID do container fica em `WEB.gtm` no `v2.html`, o mesmo para todos os clientes. Enquanto estiver vazio, o relatório sai sem GTM. Os eventos vão para o `dataLayer` e só levam o código do relatório e o mês:
+**Monitoramento (GTM + GA4 + Clarity):** o ID do container vai no campo **ID do Google Tag Manager** da seção Versão web. É o mesmo para todos os clientes e fica guardado no aparelho (celular e computador guardam cada um o seu; cole uma vez em cada). Enquanto estiver vazio, o relatório sai sem GTM. O GA4 e o Clarity são ligados **dentro do GTM**, uma vez só, e passam a valer para todos os relatórios publicados com aquele ID. Os eventos vão para o `dataLayer` e só levam o código do relatório e o mês:
 
 | Evento | Quando | Parâmetros |
 |---|---|---|
@@ -80,6 +81,12 @@ Para configurar no GTM (uma vez):
 3. Tag → **Google Analytics: evento do GA4**, com o ID da propriedade, nome do evento `{{Event}}`, os 4 parâmetros acima ligados às variáveis e o acionador do passo 2.
 4. A tag do Google (página) continua como está. Se a "Medição otimizada" do GA4 tiver **Rolagens** ligada, desligue para não contar os 90% duas vezes.
 5. No GA4: Administrador → Definições personalizadas → criar dimensões de evento `relatorio_id` e `competencia`, e métricas ou dimensões para `percentual_rolagem` e `segundos_engajados`.
+
+Para ligar o **Clarity** (uma vez):
+1. Em clarity.microsoft.com, crie um projeto (ex.: "Relatórios NTN") e copie o **ID do projeto**.
+2. No Clarity, em Configurações → **Mascaramento**, escolha **Estrito**. Assim as gravações não guardam o texto da página (nome do cliente e números), só o movimento.
+3. No GTM: Tag → Nova → **Galeria de modelos da comunidade** → "Microsoft Clarity - Official" → cole o ID do projeto → acionador **All Pages** (Todas as páginas). Publique o container.
+4. Para separar por relatório no Clarity, crie uma tag **HTML personalizado** com `<script>window.clarity&&clarity('set','relatorio_id',{{relatorio_id}});</script>`, acionada pelo evento `relatorio_visualizado`.
 
 **Consentimento:** o relatório não define consentimento. Valem as configurações do container (modo de consentimento, se estiver ativo).
 
