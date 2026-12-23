@@ -50,18 +50,15 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 
 **O que é:** o mesmo relatório do PDF, com os mesmos campos, contas, textos e páginas que aparecem ou somem conforme os dados. Só o visual muda: uma coluna, letra grande, sem zoom. As páginas da web são as mesmas que o PDF monta (`render`), com CSS próprio (`WEB_CSS`), e não viram imagem.
 
-**Endereço:** `https://natangomess1.github.io/gerador-relatorios/r/AAAA-MM/<código>/`.
-- `AAAA-MM` é o mês do relatório, tirado de `__PERIODO__`.
-- `<código>` é calculado a partir do nome do cliente e do mês (`idRelatorio`). O nome do cliente não aparece no endereço.
-- Refazer o relatório do mesmo cliente e mês gera o mesmo endereço, então o link enviado continua valendo.
+**Como enviar (padrão, privado):** gere o relatório e toque em **Enviar arquivo**. No celular abre a tela de compartilhar: escolha o WhatsApp e o cliente. No computador o arquivo é baixado (`Relatorio-NTN-Outubro-2026.html`) para anexar no WhatsApp como documento. O relatório não fica publicado em lugar nenhum: só quem recebeu o arquivo vê.
+- O nome do cliente não vai no nome do arquivo nem no título da página, porque o Analytics registra os dois.
+- Monitoramento com arquivo aberto no aparelho: o arquivo chama o Tag Manager normalmente (testado: o `gtm.js` é pedido e os eventos entram no `dataLayer`). No GA4, a página aparece com o endereço do arquivo no aparelho (`file:///…/Relatorio-NTN-…html`), e o relatório é identificado pelo `relatorio_id`. Ainda não confirmado com um container real: no iPhone, a pré-visualização do WhatsApp pode abrir o arquivo sem rodar scripts (aí o relatório aparece, mas não conta visita). Conferir no GA4 → Tempo real ao abrir o primeiro arquivo enviado.
 
-**Como publicar (funciona no celular e no computador):**
-1. Gere o relatório no `v2.html` e toque em **Copiar HTML**. (No computador, **Baixar HTML** também serve.)
-2. Toque no link **criar o arquivo no GitHub** que aparece na tela. Ele já abre com o caminho certo (ex.: `r/2026-10/22bojsqsprd/index.html`). Cole e toque em **Commit changes**.
-3. Para refazer o relatório do mesmo mês, use o link **trocar o que já existe**, apague o conteúdo, cole o novo e salve.
-4. Em 1 ou 2 minutos, o link de **Copiar link** abre o relatório. O endereço não muda.
+**Publicar como link (opcional, fica público):** só se o cliente não conseguir abrir o arquivo. Fica em `https://natangomess1.github.io/gerador-relatorios/r/AAAA-MM/<código>/`.
+- `AAAA-MM` é o mês do relatório, tirado de `__PERIODO__`; `<código>` é calculado a partir do nome do cliente e do mês (`idRelatorio`). Refazer o relatório do mesmo cliente e mês gera o mesmo endereço.
+- Como publicar: abra "Publicar como link", toque em **Copiar HTML**, abra o link **criar o arquivo no GitHub** (ou **trocar o que já existe**), cole e toque em **Commit changes**. Em 1 ou 2 minutos o link abre.
 
-> Atenção: este repositório é **público**. Tudo o que estiver em `r/` pode ser visto por qualquer pessoa no GitHub, mesmo com `noindex` na página.
+> Atenção: este repositório é **público**. Tudo o que estiver em `r/` pode ser visto por qualquer pessoa no GitHub, mesmo com `noindex` na página, inclusive investimento e honorários.
 
 **Prévia no WhatsApp (Open Graph):** título "NTN | Seu relatório mensal está disponível", descrição fixa e a imagem `og-relatorio.png` (1200 × 630), a mesma para todos os clientes, sem dado de cliente. O título da aba é "Relatório mensal · <mês>", sem o nome do cliente, porque o Analytics lê o título da página.
 

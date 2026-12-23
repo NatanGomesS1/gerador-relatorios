@@ -245,17 +245,24 @@
     </div>
 
     <div class="sec" id="sec-web">
-    <h2>Versão web (link)</h2>
-    <p class="hint">O mesmo relatório do PDF, numa página feita para o celular. Cada cliente tem um endereço fixo por mês: se o relatório do mês for refeito, publique o arquivo novo no mesmo lugar e o link continua o mesmo.</p>
+    <h2>Versão web (arquivo para o cliente)</h2>
+    <p class="hint">O mesmo relatório do PDF, numa página feita para o celular. Sai como um arquivo que você manda só para o cliente, pelo WhatsApp: não fica publicado em lugar nenhum. Abre no celular e no computador, sem zoom.</p>
+    <div class="row">
+      <button class="primary" id="btnWebEnviar" type="button">Enviar arquivo</button>
+      <button id="btnWebBaixar" type="button">Baixar arquivo</button>
+    </div>
+    <p class="hint" id="webArquivo"></p>
+    <details class="hint" style="margin-top:8px"><summary>Publicar como link (fica público no GitHub)</summary>
+    <p class="hint">Use só se o cliente não conseguir abrir o arquivo. O repositório é público: qualquer pessoa que abrir o GitHub vê o relatório.</p>
     <label for="webUrl">Endereço deste relatório</label>
     <input type="text" id="webUrl" readonly>
     <p class="hint" id="webPasta"></p>
     <div class="row">
-      <button class="primary" id="btnWebCopiar" type="button">Copiar HTML</button>
-      <button id="btnWebBaixar" type="button">Baixar HTML</button>
+      <button id="btnWebCopiar" type="button">Copiar HTML</button>
       <button id="btnWebLink" type="button">Copiar link</button>
     </div>
     <p class="hint" id="webPublicar"></p>
+    </details>
     <label for="webGtm">ID do Google Tag Manager (o mesmo para todos os clientes)</label>
     <input type="text" id="webGtm" placeholder="GTM-XXXXXXX" autocomplete="off" spellcheck="false">
     <p class="hint">Cole uma vez só: fica guardado neste aparelho. O GA4 e o Clarity são ligados dentro do Tag Manager, não aqui (veja o README).</p>
@@ -1422,6 +1429,14 @@ ${paginas}
 `;
 }
 
+function nomeArquivo(D) {
+  const c = competenciaDe(D.periodo);
+  if (!c) return 'Relatorio-NTN.html';
+  const [a, m] = c.split('-');
+  const meses = ['Janeiro', 'Fevereiro', 'Marco', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  return 'Relatorio-NTN-' + meses[+m - 1] + '-' + a + '.html';
+}
+function gerarWeb() { atualizar(); return htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value); }
 function mostrarWeb() {
   if (!modelo) return;
   const e = enderecoWeb(modelo);
@@ -1432,16 +1447,17 @@ function mostrarWeb() {
   $('webAviso').textContent = !g ? 'Sem o ID do Tag Manager, o relatório sai sem GA4 e sem Clarity.' : /^GTM-[A-Z0-9]+$/.test(g) ? 'Monitoramento ligado: ' + g + '.' : 'Esse ID não parece do Tag Manager (começa com GTM-). O relatório sai sem monitoramento.';
   const repo = 'https://github.com/NatanGomesS1/gerador-relatorios';
   $('webPublicar').innerHTML = e ? `Publicar: toque em <b>Copiar HTML</b>, abra <a href="${repo}/new/main?filename=${encodeURIComponent(e.pasta + 'index.html')}" target="_blank" rel="noopener">criar o arquivo no GitHub</a> (primeira vez do mês) ou <a href="${repo}/edit/main/${e.pasta}index.html" target="_blank" rel="noopener">trocar o que já existe</a>, cole e toque em <b>Commit changes</b>. O link fica no ar em 1 a 2 minutos.` : '';
-  $('btnWebBaixar').disabled = $('btnWebLink').disabled = $('btnWebCopiar').disabled = !e;
+  $('webArquivo').innerHTML = `Arquivo: <code>${esc(nomeArquivo(modelo))}</code>. O nome do cliente não vai no nome do arquivo, porque o Analytics registra o nome do arquivo.`;
+  $("btnWebEnviar").disabled = $("btnWebBaixar").disabled = $("btnWebLink").disabled = $("btnWebCopiar").disabled = !e;
 }
 $('btnWebBaixar').onclick = () => {
   if (!modelo) return;
   atualizar();
   try {
-    const html = htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value);
+    const html = gerarWeb();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-    a.download = 'index.html';
+    a.download = nomeArquivo(modelo);
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } catch (err) {
@@ -1453,6 +1469,19 @@ $('webGtm').addEventListener('input', () => {
   try { v ? localStorage.setItem(CHAVE_GTM, v) : localStorage.removeItem(CHAVE_GTM); } catch (e) {}
   mostrarWeb();
 });
+$('btnWebEnviar').onclick = async () => {
+  if (!modelo) return;
+  let html = '';
+  try { html = gerarWeb(); } catch (err) { $('webAviso').textContent = err.message; return; }
+  const arq = new File([html], nomeArquivo(modelo), { type: 'text/html' });
+  if (navigator.canShare && navigator.canShare({ files: [arq] })) {
+    try { await navigator.share({ files: [arq], title: 'Relatório mensal' }); }
+    catch (err) { if (err && err.name !== 'AbortError') $('webAviso').textContent = 'Não abriu o compartilhamento: use Baixar arquivo.'; }
+  } else {
+    $('btnWebBaixar').click();
+    $('webAviso').textContent = 'Este navegador não manda arquivo direto: o arquivo foi baixado. Anexe no WhatsApp como documento.';
+  }
+};
 $('btnWebCopiar').onclick = async () => {
   if (!modelo) return;
   atualizar();
