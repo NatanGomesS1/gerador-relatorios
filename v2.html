@@ -553,7 +553,7 @@ function validar(D) {
     const somaR = soma + (ok(g.rotas) ? g.rotas : 0);
     if (soma && soma !== g.acoes && somaR !== g.acoes) A.push(['warn', `GBP: ligar + WhatsApp + site somam ${soma} (${somaR} com rotas), mas o total é ${g.acoes}.`]);
   }
-  if (D.gbp && ok(D.gbp.imp) && !ok(D.gbp.impPesq)) A.push(['info', 'Visualizações do Perfil: a tabela traz só o total (Pesquisa + Maps), que fica apenas na tabela final. Com __GBP_IMPRESSOES_PESQUISA__ e __GBP_IMPRESSOES_PESQUISA_ANTERIOR__, a página do Perfil mostra as da Pesquisa.']);
+  if (D.gbp && ok(D.gbp.imp) && !ok(D.gbp.impPesq)) A.push(['info', `Visualizações do Perfil: a tabela traz só o total, Pesquisa + Maps (${ok(D.gbp.impPrev) ? int(D.gbp.impPrev) + ' → ' : ''}${int(D.gbp.imp)}). Ele fica fora do relatório, porque o Maps infla o número. Com __GBP_IMPRESSOES_PESQUISA__ e __GBP_IMPRESSOES_PESQUISA_ANTERIOR__, a página do Perfil mostra as da Pesquisa.`]);
   if (D.ads && D.gbp) A.push(['info', 'Ads e GBP são mostrados separados, sem somar, porque a mesma pessoa pode aparecer nos dois. As estimativas de retorno ficam lado a lado, uma por canal.']);
   if (D.ads && ok(D.ads.fator)) A.push(['info', `Ads: ligações estimadas com fator ${String(D.ads.fator).replace('.', ',')}${D.ads.fatorVersao ? ' (' + D.ads.fatorVersao + ')' : ''}.${ok(D.ads.toques) ? ' Toques no botão: ' + int(D.ads.toques) + '.' : ''}`]);
   if (ok(D.avalPend) && D.avalPend > 0) A.push(['warn', `Há ${int(D.avalPend)} ${D.avalPend === 1 ? 'avaliação' : 'avaliações'} sem resposta no Perfil. Responda antes de enviar o relatório.`]);
@@ -953,7 +953,7 @@ const low = s => /^WhatsApp/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1
 function pgGbp(D, n) {
   const g = D.gbp; if (!g) return '';
   const h = `${qtd(g.acoes, 'pessoa chamou', 'pessoas chamaram')} pelo seu Perfil.`;
-  // O total de visualizações (Pesquisa + Maps) não entra aqui: o Maps infla o número. Vai só na tabela final.
+  // O total de visualizações (Pesquisa + Maps) não entra no relatório: o Maps infla o número.
   const vistas = ok(g.impPesq) && g.impPesq > 0 ? `<p>Na Pesquisa do Google, seu Perfil apareceu <b>${qtd(g.impPesq, 'vez', 'vezes')}</b>${ok(g.impPesqPrev) && D.mesAnt ? ` (${esc(D.mesAnt.toLowerCase())}: ${int(g.impPesqPrev)})` : ''}.</p>` : '';
   const doAnuncio = temPeloPerfil(D) ? `<p>${peloPerfilTxt}</p>` : '';
   const st = [['WhatsApp', g.wa, g.prev.wa], ['ligações', g.ligar, g.prev.ligar, 'ligação'], ['pedidos de rota', g.rotas, g.prev.rotas, 'pedido de rota'], ['cliques no site', g.site, g.prev.site, 'clique no site']]
@@ -1101,7 +1101,7 @@ function pgTabela(D, n) {
   if (D.gbp) {
     const g = D.gbp; sec('Perfil no Google');
     row('Vezes que apareceu na Pesquisa', g.impPesqPrev, g.impPesq); row('Vezes que apareceu no Maps', g.impMapsPrev, g.impMaps);
-    if (ok(g.imp) && !ok(g.impPesq)) row('Vezes que apareceu (Pesquisa + Maps)', g.impPrev, g.imp);
+    // O total (Pesquisa + Maps) não vai ao cliente: o Maps infla o número e a queda dele parece perda.
     if (ok(D.aval)) row('Avaliações (total)', D.avalPrev, D.aval);
     row('Contatos (total)', g.prev.acoes, g.acoes);
     row('WhatsApp', g.prev.wa, g.wa); row('Ligações', g.prev.ligar, g.ligar); if (!D.linkWa) row('Cliques no site', g.prev.site, g.site);
