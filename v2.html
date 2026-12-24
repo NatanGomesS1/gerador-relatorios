@@ -587,8 +587,8 @@ function tendencia(ev) {
   const [la, lb, lc] = ev.length >= 3 ? ev.slice(-3).map(e => e.mes) : [null, ev[0].mes, ev[1].mes];
   const [a, b, c] = ev.length >= 3 ? ev.slice(-3).map(e => e.v) : [null, ev[0].v, ev[1].v];
   if (a === null) {
-    const dir = c > b ? 'Subiu' : c < b ? 'Caiu' : 'Ficou igual';
-    return `${dir} em relação a ${lb.toLowerCase()}. Com só 2 meses, ainda é cedo para falar em tendência.`;
+    const r = rumo(c, b), dir = r === 'perto' ? 'Ficou perto de' : r === 'alta' ? 'Subiu em relação a' : 'Caiu em relação a';
+    return `${dir} ${lb.toLowerCase()}. Com só 2 meses, ainda é cedo para falar em tendência.`;
   }
   if (c > b && b < a && Math.abs(c - a) / a <= 0.15) return `${lb} foi o mês fraco. ${lc} <b>voltou ao nível de ${la.toLowerCase()}</b>. Ainda é cedo para chamar isso de tendência de alta.`;
   if (c < b && b > a && Math.abs(c - a) / a <= 0.15) return `${lb} foi um mês acima do normal. ${lc} <b>voltou ao nível de ${la.toLowerCase()}</b>.`;
@@ -834,7 +834,7 @@ function pgCapa(D) {
     if (mudou.length) sub += `<p>${mudou.join(' ')}</p>`;
     if (ri !== null) {
       const igual = Math.abs(ri - 1) <= 0.03 ? 'ficou praticamente igual' : ri > 1 ? 'subiu' : 'caiu';
-      sub += `<p>O investimento ${igual}: ${brl(D.invest.prev)} em ${ant.toLowerCase()}, ${brl(D.invest.cur)} em ${mes.toLowerCase()}.</p>`;
+      sub += `<p>O investimento ${D.invest.prev === D.invest.cur ? `foi o mesmo de ${ant.toLowerCase()}: ${brl(D.invest.cur)}` : `${igual}: ${brl(D.invest.prev)} em ${ant.toLowerCase()}, ${brl(D.invest.cur)} em ${mes.toLowerCase()}`}.</p>`;
     }
     sub += colunas([{ mes: ant, v: p }, { mes, v: c }]) + `<p class="caption">Contatos que vieram ${fonte}</p>`;
   }
@@ -872,7 +872,7 @@ function pgCapaDuo(D) {
   let sub = '';
   if (ri !== null && ant) {
     const igual = Math.abs(ri - 1) <= 0.03 ? 'ficou praticamente igual' : ri > 1 ? 'subiu' : 'caiu';
-    sub = `<p>O investimento ${igual}: ${brl(D.invest.prev)} em ${ant.toLowerCase()}, ${brl(D.invest.cur)} em ${mes.toLowerCase()}.</p>`;
+    sub = `<p>O investimento ${D.invest.prev === D.invest.cur ? `foi o mesmo de ${ant.toLowerCase()}: ${brl(D.invest.cur)}` : `${igual}: ${brl(D.invest.prev)} em ${ant.toLowerCase()}, ${brl(D.invest.cur)} em ${mes.toLowerCase()}`}.</p>`;
   } else if (ok(D.invest.cur)) sub = `<p>Investimento do mês: ${brl(D.invest.cur)}.</p>`;
   const a = D.ads, g = D.gbp;
   const cpa = ok(a.custo) && a.acoes ? `${brl(a.custo / a.acoes)} por contato` : '';
