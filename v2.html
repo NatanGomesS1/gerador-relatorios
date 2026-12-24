@@ -624,6 +624,12 @@ function canais(D) {
   return { wa, lig, total: wa + lig, share: wa + lig ? wa / (wa + lig) : NaN, shareP: waP + ligP ? waP / (waP + ligP) : NaN, totalP: waP + ligP, waP };
 }
 
+// Anúncios + site sem anúncio só somam quando não há Perfil e os contatos do site vindos do anúncio já estão nos dos anúncios (ninguém entra duas vezes).
+// Anúncios + Perfil continuam sem somar.
+const totalComSite = D => D.ads && !D.gbp && D.site && D.site.org > 0 && (ok(D.ads.waSite) ? D.ads.waSite : 0) >= D.site.ads ? D.ads.acoes + D.site.org : NaN;
+// Cliente que não contratou o Perfil: o toque no telefone do anúncio não vira "ligação pelo Perfil".
+const rotuloTel = D => !D.gbp && D.semPerfil ? 'Toque para ligar' : 'Ligação pelo Perfil, vinda do anúncio';
+
 // Com menos de 10 contatos e diferença pequena, não dá para dizer qual caminho o cliente prefere.
 const poucosContatos = c => c.total > 0 && c.total < 10 && c.wa > 0 && c.lig > 0 && Math.abs(c.wa - c.lig) <= Math.sqrt(c.total);
 
@@ -662,7 +668,7 @@ const avalBaixa = D => ok(D.aval) && D.aval < 10;
 function sugestoes(D) {
   const S = [];
   const c = canais(D);
-  const contatosTxt = D.ads && D.gbp ? `dos ${int(D.ads.acoes)} contatos dos anúncios e dos ${int(D.gbp.acoes)} do Perfil` : `dos ${int((D.ads || D.gbp).acoes)} contatos do mês`;
+  const contatosTxt = D.ads && D.gbp ? `dos ${int(D.ads.acoes)} contatos dos anúncios e dos ${int(D.gbp.acoes)} do Perfil` : `dos ${int(ok(totalComSite(D)) ? totalComSite(D) : (D.ads || D.gbp).acoes)} contatos do mês`;
   S.push(`Você: Anotar de onde veio cada serviço fechado (Google, indicação, cliente antigo). Hoje não sabemos quantos ${contatosTxt} viraram serviço. | Como saber: no próximo relatório, a estimativa vira número real.`);
   if (siteSemMedicao(D)) S.push('Nós: Ligar a medição do seu site. Hoje não sabemos quantas pessoas visitam nem quantas chamam por ele. | Como saber: no próximo relatório, o site terá número.');
   if (avalBaixa(D)) S.push(`Você: Pedir avaliação no Google aos clientes satisfeitos, logo depois da entrega ou do serviço. Hoje o perfil tem só ${int(D.aval)} ${D.aval === 1 ? 'avaliação' : 'avaliações'}. | Como saber: no próximo relatório, contamos quantas avaliações novas chegaram.`);
@@ -730,7 +736,7 @@ function manchete(D) {
   const ch = D.ads ? D.ads : D.gbp;
   const mes = D.mes.nome, ant = D.mesAnt;
   const c = ch.acoes, p = ch.prev.acoes;
-  if (!ok(p) || !p || !ant) return { c, p, h: D.ads && !D.gbp && D.site && D.site.org ? `Em ${mes.toLowerCase()}, ${pl(c, 'chegou', 'chegaram')} ${qtd(c, 'contato', 'contatos')} pelos anúncios, e o site também trouxe contato.` : `Em ${mes.toLowerCase()}, ${qtd(c, 'pessoa entrou', 'pessoas entraram')} em contato com você.`, ri: null, margem: 0, alta: null };
+  if (!ok(p) || !p || !ant) return { c, p, h: ok(totalComSite(D)) ? `Em ${mes.toLowerCase()}, chegaram ${int(totalComSite(D))} contatos: ${int(c)} pelos anúncios e ${int(D.site.org)} pelo site.` : D.ads && !D.gbp && D.site && D.site.org ? `Em ${mes.toLowerCase()}, ${pl(c, 'chegou', 'chegaram')} ${qtd(c, 'contato', 'contatos')} pelos anúncios, e o site também trouxe contato.` : `Em ${mes.toLowerCase()}, ${qtd(c, 'pessoa entrou', 'pessoas entraram')} em contato com você.`, ri: null, margem: 0, alta: null };
   const ri = ok(D.invest.prev) && D.invest.prev ? D.invest.cur / D.invest.prev : null;
   const antL = ant.toLowerCase();
   // Com números pequenos, alguns contatos a mais ou a menos é variação normal, não subida nem queda.
@@ -943,7 +949,7 @@ function pgAds(D, n) {
   const temSite = ok(a.waSite) && a.waSite > 0;
   const itens = [
     [temSite ? 'WhatsApp pelo anúncio' : 'WhatsApp direto', soma2(a.waDir, a.waSite), temSite ? soma2(a.prev.waDir, a.prev.waSite) : a.prev.waDir], ['Ligação direta', a.ligDir, a.prev.ligDir],
-    ['Ligação pelo Perfil, vinda do anúncio', a.telPerf, a.prev.telPerf], ['WhatsApp pelo Perfil, vindo do anúncio', a.waPerf, a.prev.waPerf],
+    [rotuloTel(D), a.telPerf, a.prev.telPerf], ['WhatsApp pelo Perfil, vindo do anúncio', a.waPerf, a.prev.waPerf],
     ['Outros contatos', a.outras, NaN]
   ].filter(i => ok(i[1]) && (i[1] > 0 || (ok(i[2]) && i[2] > 0)));
   const max = Math.max(...itens.flatMap(i => [i[1], ok(i[2]) ? i[2] : 0]), 1);
@@ -1046,7 +1052,7 @@ function pgCanais(D, n) {
   }
   if (poucosContatos(c)) return pagina(D, n, `<div class="tag">Onde as pessoas chamam</div><div class="q">As pessoas preferem ligar ou mandar mensagem?</div><h2>Os dois. O contato chega por ligação e por WhatsApp.</h2>
     <div class="stats"><div class="stat"><div class="n">${int(c.wa)}</div><div class="t">por WhatsApp</div></div><div class="stat"><div class="n">${int(c.lig)}</div><div class="t">por ligação</div></div></div>
-    <p>Com ${c.total} contatos, ainda é cedo para dizer qual dos dois seu cliente prefere.${D.ads && D.ads.outras > 0 ? ` ${pl(D.ads.outras, 'Outro contato veio', `Outros ${int(D.ads.outras)} contatos vieram`)} dos anúncios sem mostrar por qual caminho.` : ''}</p>
+    <p>Com ${c.total} contatos${D.ads && !D.gbp && D.site ? ' pelos anúncios' : ''}, ainda é cedo para dizer qual dos dois seu cliente prefere.${D.ads && D.ads.outras > 0 ? ` ${pl(D.ads.outras, 'Outro contato veio', `Outros ${int(D.ads.outras)} contatos vieram`)} dos anúncios sem mostrar por qual caminho.` : ''}</p>
     <p><b>O que isso quer dizer para você:</b> vale responder rápido nos dois. Quem precisa do serviço costuma chamar outro se ninguém responde.</p>`);
   const significa = wa
     ? '<b>O que isso quer dizer para você:</b> quem manda mensagem quer resposta rápida. Uma mensagem sem resposta por alguns minutos pode virar um cliente que chamou o concorrente.'
@@ -1127,6 +1133,7 @@ function pgTabela(D, n) {
   const sec = t => L.push(`<tr class="sec"><td colspan="${semAnt ? 2 : 3}">${t}</td></tr>`);
   // Linha zerada ou sem dado nos dois meses não ajuda a decidir: não entra.
   const row = (t, p, c, f) => ((ok(c) && c !== 0) || (ok(p) && p !== 0)) && L.push(`<tr><td>${t}</td>${semAnt ? '' : `<td>${v(p, f)}</td>`}<td>${v(c, f)}</td></tr>`);
+  if (ok(totalComSite(D))) { sec('Contatos do mês'); row('Anúncios + site', NaN, totalComSite(D)); }
   sec('Investimento');
   if (D.ads) row('Anúncios no Google', D.ads.prev.custo, D.ads.custo, brl);
   row('Total', D.invest.prev, D.invest.cur, brl);
@@ -1134,7 +1141,7 @@ function pgTabela(D, n) {
     const a = D.ads; sec('Anúncios');
     row(ok(a.fator) ? 'Contatos (total) · parte estimada' : 'Contatos (total)', a.prev.acoes, a.acoes);
     row('WhatsApp direto', a.prev.waDir, a.waDir); row('Ligação direta', a.prev.ligDir, a.ligDir);
-    row('Ligação pelo Perfil, vinda do anúncio', a.prev.telPerf, a.telPerf); row('WhatsApp pelo Perfil, vindo do anúncio', a.prev.waPerf, a.waPerf);
+    row(rotuloTel(D), a.prev.telPerf, a.telPerf); row('WhatsApp pelo Perfil, vindo do anúncio', a.prev.waPerf, a.waPerf);
     row('Outros contatos', NaN, a.outras);
     if (ok(a.perdidas)) row('Ligações sem atender', NaN, a.perdidas);
     if (ok(a.waSite)) row('WhatsApp pela página do site', a.prev.waSite, a.waSite);
