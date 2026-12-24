@@ -78,6 +78,8 @@
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   .page * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page > * { flex-shrink: 0; } /* sem isso, página cheia achata o gráfico */
+  .page > :nth-last-child(2) { margin-bottom: 4mm; }
   .v2tag { font-size: 12px; font-weight: 700; background: #fde8e6; color: #8a1c12; border-radius: 999px; padding: 3px 9px; vertical-align: middle; }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 5mm; }
   .duo .bl { background: var(--soft); border-radius: 4mm; padding: 3.5mm 3mm; display: flex; flex-direction: column; }
@@ -120,16 +122,17 @@
   .pair { display: flex; flex-direction: column; gap: 1mm; }
   .legend { display: flex; gap: 5mm; font-size: 8.5pt; color: var(--ink-2); margin-top: 4mm; }
   .legend i { display: inline-block; width: 3mm; height: 3mm; border-radius: .8mm; margin-right: 1.5mm; vertical-align: -0.3mm; }
-  .cols { display: flex; align-items: flex-end; gap: 6mm; height: 40mm; margin-top: 6mm; border-bottom: 1.5px solid var(--ink-2); padding: 0 4mm; }
+  .cols { display: flex; align-items: flex-end; gap: 6mm; height: 40mm; margin-top: 4mm; border-bottom: 1.5px solid var(--ink-2); padding: 8mm 4mm 0; } /* 8mm: espaço do número, para a altura da barra ser proporcional */
   .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
-  .col .v { font-size: 12pt; font-weight: 700; margin-bottom: 1.5mm; }
-  .col .c { width: 100%; border-radius: 1.2mm 1.2mm 0 0; background: var(--prev); min-height: 1mm; }
+  .col .v { font-size: 12pt; font-weight: 700; margin-bottom: 1.5mm; flex-shrink: 0; }
+  .col .c { width: 100%; flex-shrink: 0; border-radius: 1.2mm 1.2mm 0 0; background: var(--prev); min-height: 1mm; }
   .col .c.now { background: var(--accent); }
   .colx { display: flex; gap: 6mm; padding: 0 4mm; margin-top: 1.5mm; }
   .colx span { flex: 1; text-align: center; font-size: 9pt; color: var(--ink-2); }
   .caption { font-size: 9pt !important; text-align: center; margin-top: 2mm !important; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 4mm; }
   .stats.one { grid-template-columns: 1fr; }
+  .stats.tres { grid-template-columns: 1fr 1fr 1fr; }
   .stat { background: var(--soft); border-radius: 3mm; padding: 3mm; }
   .stat .n { font-size: 20pt; font-weight: 800; letter-spacing: -.02em; }
   .stat .t { font-size: 8.5pt; color: var(--ink-2); line-height: 1.3; margin-top: .5mm; }
@@ -146,7 +149,8 @@
   table { width: 100%; border-collapse: collapse; margin-top: 3mm; font-size: 8.6pt; }
   th { text-align: right; font-weight: 600; color: var(--muted); padding: 1.4mm 0; border-bottom: 1px solid var(--line); }
   th:first-child, td:first-child { text-align: left; }
-  td { text-align: right; padding: 1.15mm 0; border-bottom: 1px solid var(--line); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  td { text-align: right; padding: 1.15mm 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+  th:not(:first-child), td:not(:first-child) { padding-left: 4mm; white-space: nowrap; }
   td:last-child { color: var(--ink); font-weight: 600; }
   tr.sec td { color: var(--accent); font-weight: 700; font-size: 7.5pt; letter-spacing: .06em; text-transform: uppercase; padding-top: 3mm; border-bottom: none; }
   .terms { margin-top: 4mm; display: flex; flex-direction: column; gap: 2.5mm; }
@@ -155,6 +159,22 @@
   .term .t { font-size: 11pt; font-weight: 600; color: var(--ink); flex: 1; min-width: 0; }
   .term span { font-size: 9pt; color: var(--ink-2); white-space: nowrap; margin-left: 2mm; }
   .term span b { color: var(--ink); font-size: 12pt; }
+
+  /* Página com muito conteúdo: ajustarPaginas() aperta os espaços até caber */
+  .page.compacta { padding-top: 8mm; padding-bottom: 7mm; }
+  .page.compacta h2 { font-size: 16pt; margin-top: 2mm; }
+  .page.compacta p { font-size: 10pt; line-height: 1.35; margin-top: 2.2mm !important; }
+  .page.compacta .stats { gap: 2mm; margin-top: 2.5mm; }
+  .page.compacta .stat { padding: 2mm 3mm; }
+  .page.compacta .stat .n { font-size: 16pt; }
+  .page.compacta .bars { gap: 1.8mm; }
+  .page.compacta .track { height: 4mm; }
+  .page.compacta .note { margin-top: 2.5mm; padding: 2mm 3mm; }
+  .page.compacta .cols { height: 25mm !important; margin-top: 2mm; }
+  .page.compacta td { padding-top: .8mm; padding-bottom: .8mm; }
+  .page.compacta tr.sec td { padding-top: 2mm; }
+  .page.compacta ul.done { gap: 1.5mm; }
+  .page.compacta ul.done li, .page.compacta ol.acts li { padding: 2mm 3mm; font-size: 9pt; line-height: 1.3; }
 
   @media print {
     html, body { background: #fff; }
@@ -196,7 +216,7 @@
   <div id="extras" hidden>
     <div class="sec" id="sec-msg">
     <h2>Mensagem para o WhatsApp</h2>
-    <p class="hint">Resumo no modelo aprovado. A versão curta não leva estimativa; a completa leva a estimativa por canal, sem somar.</p>
+    <p class="hint">Resumo no modelo aprovado. A versão curta não leva estimativa; a completa leva a mesma estimativa do relatório.</p>
     <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="msgCompleta"> <span>Mensagem completa (com investimento detalhado e estimativa)</span></label>
     <label for="contato">Nome de quem recebe <small>(opcional; fica guardado para este cliente)</small></label>
     <input type="text" id="contato" autocomplete="off" placeholder="Ex.: Jorge">
@@ -469,6 +489,10 @@ function guardarOpcao(k, c, v) { try { localStorage.setItem(chaveOpcao(k, c), v 
 
 // Rotas são infladas pelo próprio Google e só contam como resultado quando a caixa está marcada.
 function aplicarRotas(D, contar) {
+  totaisPerfil(D, contar);
+  alinharEvolucao(D);
+}
+function totaisPerfil(D, contar) {
   const g = D.gbp; if (!g) return;
   D.contarRotas = contar;
   const semRota = (l, w, s) => [l, w, s].some(ok) ? [l, w, s].filter(ok).reduce((x, y) => x + y, 0) : NaN;
@@ -480,6 +504,19 @@ function aplicarRotas(D, contar) {
   g.acoes = ok(cur) ? cur : g.bruto.acoes;
   g.prev.acoes = ok(cur) ? prev : g.bruto.prev;
   g.evol = ok(cur) && ok(prev) && D.mesAnt ? [{ mes: D.mesAnt, v: prev }, { mes: D.mes.nome, v: cur }] : [];
+}
+
+// A tabela de evolução e o comparativo da planilha às vezes trazem totais diferentes para o mesmo mês.
+// O relatório usa um valor só (o do comparativo, que é o da capa e da tabela final) e o painel avisa.
+function alinharEvolucao(D) {
+  const g = D.gbp; if (!g) return;
+  g.evolDif = [];
+  g.evol = g.evol.map((e, i) => {
+    const daVez = i === g.evol.length - 1 ? [D.mes.nome, g.acoes] : i === g.evol.length - 2 ? [D.mesAnt, g.prev.acoes] : null;
+    if (!daVez || !ok(daVez[1]) || normTxt(daVez[0]) !== normTxt(e.mes) || daVez[1] === e.v) return e;
+    g.evolDif.push({ mes: e.mes, evol: e.v, usado: daVez[1] });
+    return { mes: e.mes, v: daVez[1] };
+  });
 }
 
 function validar(D) {
@@ -504,7 +541,7 @@ function validar(D) {
     const somaR = soma + (ok(g.rotas) ? g.rotas : 0);
     if (soma && soma !== g.acoes && somaR !== g.acoes) A.push(['warn', `GBP: ligar + WhatsApp + site somam ${soma} (${somaR} com rotas), mas o total é ${g.acoes}.`]);
   }
-  if (D.ads && D.gbp) A.push(['info', 'Ads e GBP são mostrados separados, sem somar, porque a mesma pessoa pode aparecer nos dois. A estimativa de retorno soma os dois, com o aviso de contagem dupla.']);
+  if (D.ads && D.gbp) A.push(['info', 'Ads e GBP são mostrados separados, sem somar, porque a mesma pessoa pode aparecer nos dois. A estimativa de retorno usa só os anúncios.']);
   if (D.ads && ok(D.ads.fator)) A.push(['info', `Ads: ligações estimadas com fator ${String(D.ads.fator).replace('.', ',')}${D.ads.fatorVersao ? ' (' + D.ads.fatorVersao + ')' : ''}.${ok(D.ads.toques) ? ' Toques no botão: ' + int(D.ads.toques) + '.' : ''}`]);
   if (ok(D.avalPend) && D.avalPend > 0) A.push(['warn', `Há ${int(D.avalPend)} ${D.avalPend === 1 ? 'avaliação' : 'avaliações'} sem resposta no Perfil. Responda antes de enviar o relatório.`]);
   if (D.ads && ok(D.ads.visitas) && D.ads.visitas > 0) A.push(['info', `Visitas à loja (${int(D.ads.visitas)}) aparecem num bloco separado e não entram nos contatos nem nas estimativas.`]);
@@ -557,15 +594,19 @@ function canais(D) {
   return { wa, lig, total: wa + lig, share: wa + lig ? wa / (wa + lig) : NaN, shareP: waP + ligP ? waP / (waP + ligP) : NaN, totalP: waP + ligP, waP };
 }
 
-function cenarios(D) {
+// Quantos serviços pagam o investimento do mês.
+const servicosParaPagar = D => ok(D.hip.ticket) && D.hip.ticket > 0 && ok(D.invest.cur) && D.invest.cur > 0 ? Math.max(1, Math.ceil(D.invest.cur / D.hip.ticket)) : NaN;
+
+// Estimativa num canal só (anúncios; sem eles, o Perfil), para não contar a mesma pessoa duas vezes.
+// No máximo 1 em cada 10 contatos: a taxa do sistema só vale quando é menor.
+function estimativa(D) {
   if (!ok(D.hip.pct) || !ok(D.hip.ticket) || !ok(D.invest.cur) || !D.invest.cur) return null;
-  const taxas = D.hip.pct > 0.1 ? [0.1, D.hip.pct] : [D.hip.pct];
-  return taxas.map(t => {
-    // Anúncios + Perfil, cada canal arredondado para baixo (decisão do Natan, 19/12/2026). O aviso de contagem dupla fica na página.
-    const serv = (D.ads ? Math.floor(D.ads.acoes * t) : 0) + (D.gbp ? Math.floor(D.gbp.acoes * t) : 0);
-    const fat = serv * D.hip.ticket;
-    return { t, serv, fat, m: fat / D.invest.cur };
-  });
+  const peloAds = !!(D.ads && D.ads.acoes);
+  const ch = peloAds ? D.ads : D.gbp;
+  if (!ch || !ch.acoes) return null;
+  const t = Math.min(D.hip.pct, 0.1), serv = Math.floor(ch.acoes * t + 1e-9), fat = serv * D.hip.ticket;
+  if (!serv) return null; // com tão poucos contatos, a conta daria zero e não diz nada
+  return { t, serv, fat, m: fat / D.invest.cur, contatos: ch.acoes, peloAds };
 }
 
 const avalBaixa = D => ok(D.aval) && D.aval < 10;
@@ -658,7 +699,7 @@ function taxaTxt(t) {
   if (k % 10 === 0) return { txt: `${k / 10} em cada 10 contatos`, verbo: k === 10 ? 'virou' : 'viraram' };
   return { txt: `${k}% dos contatos`, verbo: 'viraram' };
 }
-// Mensagem no modelo aprovado pelo Natan (24/11/2026). Curta: sem estimativa. Completa: com investimento detalhado e estimativa por canal.
+// Mensagem no modelo aprovado pelo Natan (24/11/2026). Curta: sem estimativa. Completa: com investimento detalhado e a mesma estimativa do relatório.
 function mensagemWhats(D, completa) {
   const mes = D.mes.nome, ano = (String(D.periodo).match(/\d{4}/) || [''])[0];
   const antL = D.mesAnt ? D.mesAnt.toLowerCase() : '';
@@ -694,14 +735,10 @@ function mensagemWhats(D, completa) {
     if (temAds) L.push('_Não somamos os dois: quem vê o anúncio às vezes liga pelo Perfil._');
   }
   if (D.site && D.site.org) L.push('', `🌐 Site: *${int(D.site.org)} contatos* sem anúncio (busca orgânica)`);
-  if (ok(D.hip.pct) && ok(D.hip.ticket)) {
-    const tx = taxaTxt(D.hip.pct);
-    const partes = [];
-    if (temAds) { const s = Math.floor(D.ads.acoes * D.hip.pct); partes.push(`*${int(s)} serviços pelos anúncios (~${reais(s * D.hip.ticket)})*`); }
-    if (D.gbp) { const s = Math.floor(D.gbp.acoes * D.hip.pct); partes.push(`*${int(s)} ${temAds ? '' : 'serviços '}pelo Perfil (~${reais(s * D.hip.ticket)})*`); }
-    let l = `🔧 Estimativa: se ${tx.txt} ${tx.verbo} serviço, com um serviço médio de *${reais(D.hip.ticket)}*, foram cerca de ${partes.join(' e ')}.`;
-    if (temAds && D.gbp) l += ' Parte das pessoas pode ter vindo pelos dois, então o total real fica um pouco abaixo da soma.';
-    L.push('', l);
+  const e = estimativa(D);
+  if (e && e.serv) {
+    const tx = taxaTxt(e.t);
+    L.push('', `🔧 Estimativa: se ${tx.txt} ${e.peloAds ? 'dos anúncios' : 'do Perfil'} ${tx.verbo} serviço, com um serviço médio de *${reais(D.hip.ticket)}*, foram cerca de *${int(e.serv)} ${e.serv === 1 ? 'serviço' : 'serviços'} (~${reais(e.fat)})*.`);
   }
   L.push('', `📌 Me conta: quantos serviços vieram do Google em ${mes.toLowerCase()} e quanto você cobra em média por serviço? Com esses números, a estimativa vira resultado de verdade.`);
   return L.join('\n');
@@ -742,6 +779,12 @@ function blocoCanal(D, titulo, c, p, extra) {
   return `<div class="bl"><div class="t">${titulo}</div><div class="n">${int(c)}</div><div class="l">contatos</div>${mini}
     <div class="c">${ok(p) ? `${esc(D.mesAnt)}: ${int(p)}${dTxt}<br>` : ''}${extra || ''}</div></div>`;
 }
+// Frase da capa: quantos serviços pagam o mês. Só entra quando os contatos do mês dão conta desse número.
+function fraseServicos(D) {
+  const k = servicosParaPagar(D), contatos = Math.max(D.ads ? D.ads.acoes : 0, D.gbp ? D.gbp.acoes : 0);
+  if (!ok(k) || k > contatos) return '';
+  return `<p><b>${k === 1 ? '1 serviço já paga' : `${int(k)} serviços já pagam`} o mês</b>, com serviço médio de ${brl0(D.hip.ticket)}.</p>`;
+}
 function pgCapa(D) {
   if (D.ads && D.gbp) return pgCapaDuo(D);
   const ch = D.ads ? D.ads : D.gbp;
@@ -762,7 +805,7 @@ function pgCapa(D) {
     sub += colunas([{ mes: ant, v: p }, { mes, v: c }]) + `<p class="caption">Contatos que vieram ${fonte}</p>`;
   }
   const logo = D.logo ? `<img class="logo" src="${D.logo}" alt="${esc(D.cliente)}">` : '';
-  const corpo = `${logo}<div class="tag">${esc(D.cliente)} · ${esc(D.periodo)}</div><h1>${h}</h1>${sub}`;
+  const corpo = `${logo}<div class="tag">${esc(D.cliente)} · ${esc(D.periodo)}</div><h1>${h}</h1>${fraseServicos(D)}${sub}`;
   return pagina(D, 1, corpo, D.resp ? 'Preparado por ' + esc(D.resp) : esc(D.cliente)).replace(`<span>1</span>`, `<span>${esc(D.data)}</span>`);
 }
 
@@ -803,7 +846,7 @@ function pgCapaDuo(D) {
   const duo = `<div class="duo">${blocoCanal(D, 'Anúncios no Google', a.acoes, a.prev.acoes, cpa + est)}${blocoCanal(D, 'Perfil no Google (Maps)', g.acoes, g.prev.acoes, origem.length ? cap(origem.join(', ').replace(/, ([^,]*)$/, ' e $1')) : '')}</div>
     <div class="note">Os dois trabalham juntos: quem vê o anúncio às vezes liga pelo Perfil. Por isso não somamos.</div>`;
   const logo = D.logo ? `<img class="logo" src="${D.logo}" alt="${esc(D.cliente)}">` : '';
-  const corpo = `${logo}<div class="tag">${esc(D.cliente)} · ${esc(D.periodo)}</div><h1 style="font-size:21pt">${h}</h1>${sub}${duo}`;
+  const corpo = `${logo}<div class="tag">${esc(D.cliente)} · ${esc(D.periodo)}</div><h1 style="font-size:21pt">${h}</h1>${fraseServicos(D)}${sub}${duo}`;
   return pagina(D, 1, corpo, D.resp ? 'Preparado por ' + esc(D.resp) : esc(D.cliente)).replace(`<span>1</span>`, `<span>${esc(D.data)}</span>`);
 }
 
@@ -813,8 +856,8 @@ function pgNota(D, n) {
 }
 
 function pgPergunta(D, n) {
-  if (!ok(D.hip.ticket) || !ok(D.invest.cur) || !D.invest.cur) return '';
-  const k = Math.max(1, Math.ceil(D.invest.cur / D.hip.ticket));
+  if (!ok(servicosParaPagar(D))) return '';
+  const k = servicosParaPagar(D);
   const stats = [];
   if (D.ads && D.gbp) return pagina(D, n, `<div class="tag">Uma pergunta antes</div>
     <div class="q">Quantos serviços você precisa fechar no mês para pagar tudo o que investiu?</div>
@@ -851,25 +894,18 @@ function pgAds(D, n) {
   if (ok(cpa)) linha += ` Cada contato custou <b>${brl(cpa)}</b> em anúncio.`;
   if (ok(cpaP)) linha += ` Em ${D.mesAnt.toLowerCase()}, custava <b>${brl(cpaP)}</b>.`;
   let insight = '';
-  if (temPrev) {
-    const d = itens.filter(i => ok(i[2])).map(i => ({ l: i[0], c: i[1], p: i[2], d: i[1] - i[2] }));
-    const sobe = d.filter(x => x.d > 0).sort((x, y) => y.d - x.d)[0];
-    const desce = d.filter(x => x.d < 0).sort((x, y) => x.d - y.d)[0];
-    const iguais = d.filter(x => x.d === 0 && x.c > 0).map(x => low(x.l));
-    if (sobe) insight = `<b>O que mais cresceu foi ${low(sobe.l)}</b>, de ${int(sobe.p)} para ${int(sobe.c)}.`;
-    else if (desce) insight = `<b>O que mais caiu foi ${low(desce.l)}</b>, de ${int(desce.p)} para ${int(desce.c)}.`;
-    if (iguais.length && sobe) insight += ` ${iguais.length === 1 ? cap(iguais[0]) + ' ficou igual' : 'Ficaram iguais: ' + iguais.join(', ')}.`;
-  } else if (itens.length) {
-    const top = [...itens].sort((x, y) => y[1] - x[1])[0];
-    insight = `<b>O que mais trouxe contato foi ${low(top[0])}</b> (${int(top[1])}).`;
-  }
+  const top = [...itens].filter(i => i[1] > 0).sort((x, y) => y[1] - x[1])[0];
+  // Só chama de subida ou queda o que passa da variação normal (a mesma régua da manchete).
+  const forte = x => Math.abs(x.d) >= 2 && Math.abs(x.d) > Math.max(Math.sqrt(x.p), x.p * 0.1);
+  const d = temPrev ? itens.filter(i => ok(i[2])).map(i => ({ l: i[0], c: i[1], p: i[2], d: i[1] - i[2] })) : [];
+  const sobe = d.filter(x => x.d > 0 && forte(x)).sort((x, y) => y.d - x.d)[0];
+  const desce = d.some(x => x.d > 0) ? null : d.filter(forte).sort((x, y) => x.d - y.d)[0];
+  if (sobe) insight = `<b>O que mais cresceu foi ${low(sobe.l)}</b>, de ${int(sobe.p)} para ${int(sobe.c)}.`;
+  else if (desce) insight = `<b>O que mais caiu foi ${low(desce.l)}</b>, de ${int(desce.p)} para ${int(desce.c)}.`;
+  else if (top) insight = `<b>O que mais trouxe contato foi ${low(top[0])}</b> (${int(top[1])}).`;
   const legenda = temPrev ? `<div class="legend"><span><i style="background:var(--prev)"></i>${esc(D.mesAnt)}</span><span><i style="background:var(--accent)"></i>${esc(D.mes.nome)}</span></div>` : '';
   const aviso = D.aviso ? `<div class="note" style="margin-top:2.5mm"><b>Mudança no mês:</b> ${esc(D.aviso)}</div>` : '';
-  let fatorTxt = '';
-  if (ok(a.fator)) {
-    const orig = a.fatorOrigem && a.fatorOrigem.length <= 60 && !/[÷=]/.test(a.fatorOrigem) ? a.fatorOrigem : 'ligações medidas antes';
-    fatorTxt = `<p class="miudo">Parte das ligações é estimada: de cada 100 toques no botão de ligar, contamos ${Math.round(a.fator * 100)} como ligação, com base em ${esc(orig)}${a.fatorVersao ? ' (' + esc(a.fatorVersao) + ')' : ''}.</p>`;
-  }
+  const fatorTxt = ok(a.fator) ? '<p class="miudo">Parte das ligações é estimada.</p>' : '';
   const visitas = ok(a.visitas) && a.visitas > 0 ? `<div class="visitas"><b>${int(a.visitas)}</b><span>visitas à loja${ok(a.prev.visitas) && D.mesAnt ? ` (${esc(D.mesAnt.toLowerCase())}: ${int(a.prev.visitas)})` : ''}<small>Estimativa do próprio Google, fora da conta de contatos.</small></span></div>` : '';
   return pagina(D, n, `<div class="tag">Anúncios no Google</div><h2>${int(a.acoes)} pessoas pediram para falar com você.</h2>
     ${aviso}<p>${linha}</p><div class="bars">${barras}</div>${legenda}${insight ? `<p>${insight}</p>` : ''}${visitas}${fatorTxt}`);
@@ -885,7 +921,7 @@ function pgGbp(D, n) {
   const taxa = temImp && g.acoes ? `<p>De cada <b>100 pessoas</b> que viram seu perfil, cerca de <b>${Math.max(1, Math.round(g.acoes / g.imp * 100))}</b> entraram em contato.</p>` : '';
   const st = [['WhatsApp', g.wa, g.prev.wa], ['ligações', g.ligar, g.prev.ligar], ['pedidos de rota', g.rotas, g.prev.rotas], ['cliques no site', g.site, g.prev.site]]
     .filter(s => (D.contarRotas || s[0] !== 'pedidos de rota') && ok(s[1]) && s[1] > 0).slice(0, 4)
-    .map(([t, v, p]) => `<div class="stat"><div class="n">${int(v)}</div><div class="t">${t}</div>${ok(p) && D.mesAnt ? `<div class="d">${D.mesAnt.toLowerCase()}: ${int(p)}</div>` : ''}</div>`).join('');
+    .map(([t, v, p]) => `<div class="stat"><div class="n">${int(v)}</div><div class="t">${t}</div>${ok(p) && D.mesAnt ? `<div class="d">${D.mesAnt.toLowerCase()}: ${int(p)}</div>` : ''}</div>`);
   // Rotas fora da conta: continuam visíveis num bloco à parte, sem entrar nos contatos nem na estimativa.
   const rotasFora = !D.contarRotas && ok(g.rotas) && g.rotas > 0 ? `<div class="visitas"><b>${int(g.rotas)}</b><span>pedidos de rota${ok(g.prev.rotas) && D.mesAnt ? ` (${esc(D.mesAnt.toLowerCase())}: ${int(g.prev.rotas)})` : ''}<small>Pessoas que pediram o caminho até você. Fora da conta de contatos.</small></span></div>` : '';
   let evol = '';
@@ -896,7 +932,7 @@ function pgGbp(D, n) {
   if (ok(D.avalNovas) && D.avalNovas > 0) {
     aval = `<p>Chegaram <b>${int(D.avalNovas)} ${D.avalNovas === 1 ? 'avaliação nova' : 'avaliações novas'}</b> em ${esc(D.mes.nome.toLowerCase())}.${ok(D.notaMedia) ? ` Nota média: <b>${String(D.notaMedia).replace('.', ',')}</b>.` : ''}${ok(D.avalPend) && D.avalPend === 0 ? ' Respondemos todas.' : ''}</p>`;
   }
-  return pagina(D, n, `<div class="tag">Seu Perfil no Google (Maps)</div><h2>${h}</h2>${antImp}${taxa}<div class="stats">${st}</div>${rotasFora}${aval}${evol}`);
+  return pagina(D, n, `<div class="tag">Seu Perfil no Google (Maps)</div><h2>${h}</h2>${antImp}${taxa}<div class="stats${st.length === 3 ? ' tres' : ''}">${st.join('')}</div>${rotasFora}${aval}${evol}`);
 }
 
 function pgSite(D, n) {
@@ -946,19 +982,18 @@ function pgBuscas(D, n) {
 }
 
 function pgRetorno(D, n) {
-  const C = cenarios(D); if (!C) return '';
-  const baixo = C[0], alto = C[C.length - 1];
-  let h;
-  if (baixo.m >= 1) h = C.length > 1 ? 'Mesmo na conta cautelosa, o investimento se paga.' : 'Pela estimativa, o investimento se paga.';
-  else if (alto.m >= 1) h = 'Na conta cautelosa ainda não se paga. Na otimista, sim.';
-  else h = 'Por enquanto, o retorno estimado não cobre o investimento.';
-  const umEm = t => { const k = Math.round(t * 10); return `<b>${k} em cada 10</b> contatos ${k === 1 ? 'fechou' : 'fecharam'}`; };
-  const cards = C.map(c => `<div class="stat"><div class="t">Se ${umEm(c.t)}</div><div class="n">≈ ${brl0(c.fat)}</div><div class="d">${int(c.serv)} ${c.serv === 1 ? 'serviço' : 'serviços'} · ${vezes(c.m)}</div></div>`).join('');
-  const dupla = D.ads && D.gbp ? ' Se uma pessoa foi contada no anúncio e no perfil, o número real fica um pouco menor.' : '';
+  const e = estimativa(D); if (!e) return '';
+  const k = servicosParaPagar(D);
+  const h = e.m >= 1 ? 'Mesmo na conta cautelosa, o investimento se paga.' : 'Na conta cautelosa, o investimento ainda não se paga.';
+  const tx = taxaTxt(e.t);
+  const fonte = e.peloAds ? 'pelos anúncios' : 'pelo Perfil no Google';
+  const card = `<div class="stat"><div class="t">Se <b>${tx.txt}</b> ${tx.verbo} serviço</div><div class="n">≈ ${brl0(e.fat)}</div><div class="d">${int(e.serv)} ${e.serv === 1 ? 'serviço' : 'serviços'} · ${vezes(e.m)}</div></div>`;
+  const pagar = e.m >= 1 ? '' : `<p>Para pagar o mês, são <b>${k} serviços</b>.</p>`;
+  const fora = e.peloAds && D.gbp && D.gbp.acoes ? `<p>Os <b>${int(D.gbp.acoes)} contatos</b> do Perfil no Google ficaram fora desta conta, porque parte deles pode ter visto o anúncio antes.</p>` : '';
   return pagina(D, n, `<div class="tag">Quanto isso pode ter virado (estimativa)</div><h2>${h}</h2>
-    <p>Ainda não sabemos quantos contatos viraram serviço. Por isso, fizemos a conta ${C.length > 1 ? 'em dois cenários' : 'num cenário'}, com serviço médio de <b>${brl0(D.hip.ticket)}</b>${D.ads && ok(D.ads.fator) ? ' (parte das ligações dos anúncios é estimada)' : ''}:</p>
-    <div class="stats one">${cards}</div>
-    <div class="note">São estimativas, não vendas confirmadas.${dupla} Com os seus registros de serviços fechados, trocamos a estimativa por número de verdade.</div>`);
+    <p>Ainda não sabemos quantos contatos viraram serviço. Por isso, fizemos uma conta só com os <b>${int(e.contatos)} contatos</b> ${fonte}${e.peloAds && ok(D.ads.fator) ? ' (parte das ligações é estimada)' : ''} e serviço médio de <b>${brl0(D.hip.ticket)}</b>:</p>
+    <div class="stats one">${card}</div>${pagar}${fora}
+    <div class="note">É uma estimativa, não venda confirmada. Com os seus registros de serviços fechados, trocamos a estimativa por número de verdade.</div>`);
 }
 
 const linhas = t => String(t || '').split(/\r?\n/).map(s => s.replace(/^\s*[-•*–·]\s*/, '').trim()).filter(Boolean);
@@ -1008,7 +1043,7 @@ function pgTabela(D, n) {
   row('Total', D.invest.prev, D.invest.cur, brl);
   if (D.ads) {
     const a = D.ads; sec('Anúncios');
-    row(ok(a.fator) ? `Contatos (total) · estimado${a.fatorVersao ? ' ' + esc(a.fatorVersao) : ''}` : 'Contatos (total)', a.prev.acoes, a.acoes);
+    row(ok(a.fator) ? 'Contatos (total) · parte estimada' : 'Contatos (total)', a.prev.acoes, a.acoes);
     row('WhatsApp direto', a.prev.waDir, a.waDir); row('Ligação direta', a.prev.ligDir, a.ligDir);
     row('Ligação pelo perfil', a.prev.telPerf, a.telPerf); row('WhatsApp pelo perfil', a.prev.waPerf, a.waPerf);
     if (ok(a.waSite)) row('WhatsApp pela página do site', a.prev.waSite, a.waSite);
@@ -1077,10 +1112,22 @@ function mostrarAlertas(D) {
   const extra = [];
   if (!['fzGbp', 'fzAds', 'fzSite'].some(id => $(id).value.trim())) extra.push(['warn', 'A página "O que fizemos no mês" está vazia e fica fora do relatório. Cole o histórico do seu sistema nos campos abaixo.']);
   if (D.gbp && D.gbp.acoes !== D.gbp.bruto.acoes) extra.push(['info', D.contarRotas ? `Pedidos de rota na contagem: o Perfil conta ${int(D.gbp.acoes)} contatos em vez de ${int(D.gbp.bruto.acoes)}. As estimativas usam ${int(D.gbp.acoes)}.` : `Pedidos de rota fora da contagem: o Perfil conta ${int(D.gbp.acoes)} contatos (ligações + WhatsApp + site) em vez de ${int(D.gbp.bruto.acoes)}. As estimativas usam ${int(D.gbp.acoes)}.`]);
+  if (D.gbp) (D.gbp.evolDif || []).forEach(x => extra.push(['warn', `Perfil, ${x.mes}: a tabela de evolução da planilha diz ${int(x.evol)}, mas o total usado na capa é ${int(x.usado)}. O gráfico usa ${int(x.usado)}. Confira esse mês na planilha.`]));
+  if (ok(D.hip.pct) && ok(D.hip.ticket) && ok(D.invest.cur) && !estimativa(D)) extra.push(['info', 'Poucos contatos no mês para uma estimativa de retorno: essa página fica fora do relatório.']);
   if (D.gbp && D.linkWa) extra.push(['info', 'Botão "Site" do Perfil abre o WhatsApp: os cliques no site estão somados ao WhatsApp.']);
   if (avalBaixa(D)) extra.push(['warn', `Atenção: o perfil tem só ${int(D.aval)} ${D.aval === 1 ? 'avaliação' : 'avaliações'}. O relatório inclui a página de avaliações e o passo de pedir avaliações.`]);
   const todos = [...D.alertas, ...extra];
   $('alertas').innerHTML = todos.map(([t, m]) => `<div class="alert ${t === 'err' ? 'err' : t === 'info' ? 'ok' : ''}">${esc(m)}</div>`).join('');
+}
+
+// Se o conteúdo passa do rodapé, aperta os espaços da página. Devolve os números das páginas que nem assim couberam.
+function ajustarPaginas() {
+  const passou = p => p.scrollHeight > p.clientHeight + 1 || p.querySelector('.foot').getBoundingClientRect().bottom > p.getBoundingClientRect().bottom - 8;
+  return [...document.querySelectorAll('#preview .page')].map((p, i) => {
+    p.classList.remove('compacta');
+    if (passou(p)) p.classList.add('compacta');
+    return passou(p) ? i + 1 : 0;
+  }).filter(Boolean);
 }
 
 function ajustarZoom() {
@@ -1121,6 +1168,7 @@ function atualizar() {
   $('previewTitle').hidden = false;
   refazerMsg(false);
   mostrarAlertas(modelo);
+  ajustarPaginas().forEach(n => $('alertas').insertAdjacentHTML('beforeend', `<div class="alert">A página ${n} do PDF tem texto demais e passa do rodapé. Encurte o texto dela antes de baixar.</div>`));
   mostrarWeb();
   ajustarZoom();
 }
@@ -1223,6 +1271,7 @@ async function baixarPdf() {
     await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     paginas.forEach(p => p.style.zoom = 1);
+    ajustarPaginas();
     const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: [108, 192] });
     for (let i = 0; i < paginas.length; i++) {
       const cv = await html2canvas(paginas[i], { scale: 2.5, backgroundColor: '#ffffff', useCORS: true, logging: false });
@@ -1352,10 +1401,10 @@ body{font-family:Inter,Arial,sans-serif;color:var(--ink);font-size:17px;line-hei
 .legend{display:flex;gap:20px;font-size:13px;color:var(--body);margin:-4px 0 18px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;background:var(--blue)}
 /* Colunas (mês a mês) */
-.cols{display:flex;align-items:flex-end;gap:14px;height:150px;border-bottom:1px solid #9ca2ab;padding:0 6px;margin-top:14px}
+.cols{display:flex;align-items:flex-end;gap:14px;height:150px;border-bottom:1px solid #9ca2ab;padding:32px 6px 0;margin-top:14px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
-.col .v{font-size:17px;font-weight:700;margin-bottom:5px;font-variant-numeric:tabular-nums}
-.col .c{width:100%;max-width:90px;border-radius:4px 4px 0 0;background:var(--prev);min-height:2px}
+.col .v{flex-shrink:0;font-size:17px;font-weight:700;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.col .c{flex-shrink:0;width:100%;max-width:90px;border-radius:4px 4px 0 0;background:var(--prev);min-height:2px}
 .col .c.now{background:var(--blue)}
 .colx{display:flex;gap:14px;padding:7px 6px 0;margin-bottom:16px}
 .colx span{flex:1;text-align:center;font-size:12px;color:var(--body);min-width:0}
@@ -1397,14 +1446,14 @@ ol.acts .how{display:block;font-size:14px;color:#666d77;margin-top:10px}
 .nota-txt h3{font-size:clamp(25px,7.4vw,34px);line-height:1.15;letter-spacing:-.035em;margin-bottom:17px}
 /* Tabela final */
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.35;color:var(--body);margin-bottom:8px}
-th,td{padding:8px 3px;border-bottom:1px solid #e1e2e5;vertical-align:top}
+th,td{padding:8px 0 8px 10px;border-bottom:1px solid #e1e2e5;vertical-align:top}
 th{font-weight:400;font-size:12px;color:var(--muted);text-align:right}
-th:first-child,td:first-child{text-align:left;width:48%;white-space:normal}
+th:first-child,td:first-child{text-align:left;width:46%;padding-left:0;white-space:normal}
 td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td:last-child{font-weight:700;color:var(--ink)}
 tr.sec td{color:var(--blue);font-weight:700;font-size:13px;letter-spacing:.045em;text-transform:uppercase;padding-top:16px;width:auto}
 .foot{margin-top:26px;border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:16px}
-@media(max-width:350px){.page{padding-left:16px;padding-right:16px}.duo{gap:10px}.duo .bl+.bl{padding-left:9px}.duo .t{font-size:14px}table{font-size:12px}th,td{padding-left:2px;padding-right:2px}}
+@media(max-width:350px){.page{padding-left:16px;padding-right:16px}.duo{gap:10px}.duo .bl+.bl{padding-left:9px}.duo .t{font-size:14px}table{font-size:12px}th,td{padding-left:6px}}
 @media(min-width:600px){body{font-size:19px}.report{gap:10px}.page{padding:56px 48px 36px}.tag{font-size:14px;margin-bottom:20px}.q{font-size:26px}.note{font-size:16px}.stat .n{font-size:38px}.duo{gap:22px}.duo .bl+.bl{padding-left:20px}.duo .t{font-size:18px}.duo .n{font-size:46px}.duo .mini{height:150px}table{font-size:15px}th{font-size:13px}ol.acts li,ul.done li{font-size:18px}.bar .lbl{font-size:16px}.track{height:24px}}
 @media print{html{background:#fff}.report{display:block;max-width:none}.page{break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 `;
