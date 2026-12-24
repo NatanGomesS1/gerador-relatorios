@@ -47,6 +47,8 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 
 **Site (GA4/Search Console):** ainda não tem página. Quando o app gerar esses campos, a página é adicionada aqui.
 
+**Site na v2:** a página usa os campos `__SITE_*__`. Se `__SITE_ORG_WHATSAPP__` + `__SITE_ORG_TELEFONE__` não bater com o mês em `__SITE_EVOLUCAO_HTML__`, valem os dois campos e o painel avisa. Cliente só de anúncios e site tem os dois na capa, sem somar. `__ADS_LIGACOES_PERDIDAS__` vira o bloco "ligações sem atender" e um passo do mês; `__ADS_LIGACOES_TOTAL__` aparece só no painel.
+
 **Regras de texto:** vêm do Agente de Relatórios (repositório `site-agropet`, pasta `agente-relatorios/` e skills em `.claude/skills/`). Ao mudar uma regra lá, atualize esta página também.
 
 `grade.html` é uma página separada (Grade de Posições).
