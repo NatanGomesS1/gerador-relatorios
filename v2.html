@@ -549,6 +549,10 @@ function validar(D) {
   if (D.site && D.site.evol.length >= 2 && D.site.evol[D.site.evol.length - 2].org === 0) A.push(['warn', `Site: ${D.site.evol[D.site.evol.length - 2].mes.toLowerCase()} veio zerado na evolução. Pode ser falta de medição, então o gráfico mês a mês fica fora do relatório.`]);
   if (D.site && ok(D.site.cliques)) A.push(['info', `Site: ${int(D.site.cliques)} cliques sem anúncio, que são ${int(D.site.org)} contatos contados por sessão. O relatório usa ${int(D.site.org)}.`]);
   if (D.site && ok(D.site.dif)) A.push(['err', `Site: WhatsApp + ligações sem anúncio somam ${int(D.site.org)}, mas a evolução traz ${int(D.site.dif)} para ${D.mes.nome.toLowerCase()}. O relatório usa ${int(D.site.org)}. Confira qual vale antes de enviar.`]);
+  if (D.site && D.ads && D.ads.waSite > 0) {
+    const st = D.site, sess = (st.evol[st.evol.length - 1] || {}).ads;
+    if (st.adsTel > 0 || st.ads !== D.ads.waSite || (ok(sess) && sess !== D.ads.waSite)) A.push(['info', `Site, vindo do anúncio: a planilha conta ${int(D.ads.waSite)} como WhatsApp pelo site. O GA4 mostra ${int(ok(st.adsWa) ? st.adsWa : 0)} no WhatsApp e ${int(ok(st.adsTel) ? st.adsTel : 0)} para ligar${ok(sess) ? `, em ${int(sess)} sessões` : ''}. O relatório usa ${int(D.ads.waSite)}, que já está nos contatos dos anúncios, e não soma de novo.`]);
+  }
   if (D.site && D.ads && D.site.ads > 0 && !(D.ads.waSite > 0) && ok(D.ads.outras) && D.ads.outras > 0) A.push(['info', `O site registrou ${qtd(D.site.ads, 'contato', 'contatos')} vindos do anúncio, mas __ADS_WHATSAPP_SITE__ está zerado e há ${int(D.ads.outras)} em __ADS_OUTRAS_ACOES__. O relatório mostra cada um na sua página e não soma os dois.`]);
   if (D.ads && ok(D.ads.perdidas) && D.ads.perdidas > 0) A.push(['info', `Ligações dos anúncios: ${ok(D.ads.ligTotal) ? int(D.ads.ligTotal) + ' no registro de chamadas, ' : ''}${int(D.ads.perdidas)} sem atender. O relatório mostra só as sem atender, porque o registro de chamadas usa outra conta que a dos contatos.`]);
   if (!D.mesAnt) A.push(['warn', 'Não achei o comparativo com o mês anterior. As comparações ficam de fora.']);
@@ -1020,8 +1024,8 @@ function pgSite(D, n) {
   }
   return pagina(D, n, `<div class="tag">Seu site no Google</div><h2>${h}</h2>
     <p>O site aparece sozinho para quem pesquisa no Google e também recebe quem clica nos anúncios. Quem acha a página sozinho não custa clique.</p>
-    <div class="stats">${card('sem anúncio', s.org, ok(s.cliques) ? `Cliques: ${ok(s.orgWa) ? int(s.orgWa) : 0} no WhatsApp e ${ok(s.orgTel) ? int(s.orgTel) : 0} para ligar` : `WhatsApp ${ok(s.orgWa) ? int(s.orgWa) : '—'} · ligações ${ok(s.orgTel) ? int(s.orgTel) : '—'}`)}${card('pelo anúncio', s.ads, `WhatsApp ${ok(s.adsWa) ? int(s.adsWa) : '—'} · ligações ${ok(s.adsTel) ? int(s.adsTel) : '—'}`)}</div>
-    ${evol}<p class="miudo">${D.ads && D.ads.waSite > 0 ? 'Os contatos do anúncio pelo site já estão contados na página dos anúncios.' : 'Os contatos que vieram do anúncio não são somados aos da página dos anúncios.'} ${ok(s.cliques) ? 'A mesma pessoa pode clicar mais de uma vez, por isso há mais cliques do que contatos.' : 'As ligações do site são cliques no telefone da página, e nem todo clique vira conversa.'}</p>`);
+    <div class="stats">${card('sem anúncio', s.org, ok(s.cliques) ? `Cliques: ${ok(s.orgWa) ? int(s.orgWa) : 0} no WhatsApp e ${ok(s.orgTel) ? int(s.orgTel) : 0} para ligar` : `WhatsApp ${ok(s.orgWa) ? int(s.orgWa) : '—'} · ligações ${ok(s.orgTel) ? int(s.orgTel) : '—'}`)}${D.ads && D.ads.waSite > 0 ? card('pelo anúncio', D.ads.waSite, 'Já contados na página dos anúncios') : card('pelo anúncio', s.ads, `WhatsApp ${ok(s.adsWa) ? int(s.adsWa) : '—'} · ligações ${ok(s.adsTel) ? int(s.adsTel) : '—'}`)}</div>
+    ${evol}<p class="miudo">${D.ads && D.ads.waSite > 0 ? '' : 'Os contatos que vieram do anúncio não são somados aos da página dos anúncios.'} ${ok(s.cliques) ? 'A mesma pessoa pode clicar mais de uma vez, por isso há mais cliques do que contatos.' : 'As ligações do site são cliques no telefone da página, e nem todo clique vira conversa.'}</p>`);
 }
 
 function pgCanais(D, n) {
@@ -1150,7 +1154,7 @@ function pgTabela(D, n) {
   if (D.site) {
     const st = D.site, pen = st.evol[st.evol.length - 2]; sec('Site');
     row('Contatos sem anúncio', D.mesAnt && pen && normTxt(pen.mes) === normTxt(D.mesAnt) ? pen.org : NaN, st.org);
-    row(ok(st.cliques) ? 'Cliques no WhatsApp' : 'WhatsApp', NaN, st.orgWa); row('Cliques para ligar', NaN, st.orgTel); row('Contatos vindos do anúncio', NaN, st.ads);
+    row(ok(st.cliques) ? 'Cliques no WhatsApp' : 'WhatsApp', NaN, st.orgWa); row('Cliques para ligar', NaN, st.orgTel); if (!(D.ads && D.ads.waSite > 0)) row('Contatos vindos do anúncio', NaN, st.ads);
   }
   // Canal ausente: o relatório diz que está ausente.
   const fora = [!D.ads && 'Sem dados de anúncios neste mês.', !D.gbp && !D.semPerfil && 'Sem dados do Perfil no Google neste mês.', siteSemMedicao(D) && 'Site sem medição neste mês.'].filter(Boolean);
