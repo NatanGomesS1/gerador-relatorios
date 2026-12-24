@@ -903,14 +903,18 @@ function atualizar() {
   ajustarZoom();
 }
 
+let avalCliente = '';
 function gerar() {
   try {
     const P = lerEntrada($('entrada').value);
     if (!Object.keys(P).length) throw new Error('Não reconheci nenhum campo. Cole a tabela com os campos __ASSIM__ ou um JSON.');
     modelo = montarModelo(P);
     if (!modelo.ads && !modelo.gbp) { mostrarAlertas(modelo); $('preview').innerHTML = ''; return; }
+    // O total digitado na tela só vale para o mesmo cliente e se houver Perfil; senão sai do campo (não herda do cliente anterior).
     if (ok(modelo.aval)) $('avaliacoes').value = modelo.aval;
-    else if ($('avaliacoes').value.trim() !== '') modelo.aval = num($('avaliacoes').value);
+    else if ($('avaliacoes').value.trim() !== '' && modelo.gbp && normTxt(modelo.cliente) === normTxt(avalCliente)) modelo.aval = num($('avaliacoes').value);
+    else $('avaliacoes').value = '';
+    avalCliente = modelo.cliente;
     aplicarRotas(modelo, $('rotas').checked);
     modelo.logo = lerLogo(modelo.cliente);
     mostrarLogo();
