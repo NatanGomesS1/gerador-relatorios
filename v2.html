@@ -132,10 +132,9 @@
   .caption { font-size: 9pt !important; text-align: center; margin-top: 2mm !important; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 4mm; }
   .stats.one { grid-template-columns: 1fr; }
-  .cen { font-size: 10pt !important; margin-top: 3mm !important; }
+  .cen { margin-top: 3mm !important; }
   .cen + .stats { margin-top: 1.5mm; }
   .est2 .stat { padding: 2.5mm 3mm; }
-  .est2 .stat .n { font-size: 17pt; }
   .pendente { border: 1px dashed var(--err-ink); background: var(--err-bg); color: var(--err-ink); border-radius: 3mm; padding: 4mm; margin-top: 5mm; font-size: 10pt; line-height: 1.4; }
   .stats.tres { grid-template-columns: 1fr 1fr 1fr; }
   .stat { background: var(--soft); border-radius: 3mm; padding: 3mm; }
@@ -165,13 +164,12 @@
   .term span { font-size: 9pt; color: var(--ink-2); white-space: nowrap; margin-left: 2mm; }
   .term span b { color: var(--ink); font-size: 12pt; }
 
-  /* Página com muito conteúdo: ajustarPaginas() aperta os espaços até caber */
+  /* Página com muito conteúdo: ajustarPaginas() aperta só os espaços. O tamanho da letra nunca muda (pedido do Natan, 24/12/2026). */
   .page.compacta { padding-top: 8mm; padding-bottom: 7mm; }
-  .page.compacta h2 { font-size: 16pt; margin-top: 2mm; }
-  .page.compacta p { font-size: 10pt; line-height: 1.35; margin-top: 2.2mm !important; }
+  .page.compacta h2 { margin-top: 2mm; }
+  .page.compacta p { margin-top: 2.2mm !important; }
   .page.compacta .stats { gap: 2mm; margin-top: 2.5mm; }
   .page.compacta .stat { padding: 2mm 3mm; }
-  .page.compacta .stat .n { font-size: 16pt; }
   .page.compacta .bars { gap: 1.8mm; }
   .page.compacta .track { height: 4mm; }
   .page.compacta .note { margin-top: 2.5mm; padding: 2mm 3mm; }
@@ -179,7 +177,7 @@
   .page.compacta td { padding-top: .8mm; padding-bottom: .8mm; }
   .page.compacta tr.sec td { padding-top: 2mm; }
   .page.compacta ul.done { gap: 1.5mm; }
-  .page.compacta ul.done li, .page.compacta ol.acts li { padding: 2mm 3mm; font-size: 9pt; line-height: 1.3; }
+  .page.compacta ul.done li, .page.compacta ol.acts li { padding: 2mm 3mm; }
 
   @media print {
     html, body { background: #fff; }
@@ -1051,7 +1049,7 @@ function pgCanais(D, n) {
     else antes = `<p>Em ${D.mesAnt.toLowerCase()}, era ${pctTxt(wa ? sp : 1 - sp)}.</p>`;
   }
   if (poucosContatos(c)) return pagina(D, n, `<div class="tag">Onde as pessoas chamam</div><div class="q">As pessoas preferem ligar ou mandar mensagem?</div><h2>Os dois. O contato chega por ligação e por WhatsApp.</h2>
-    <div class="stats"><div class="stat"><div class="n">${int(c.wa)}</div><div class="t">por WhatsApp</div></div><div class="stat"><div class="n">${int(c.lig)}</div><div class="t">por ligação</div></div></div>
+    <div class="stats"><div class="stat"><div class="n" style="font-size:40pt">${int(c.wa)}</div><div class="t">por WhatsApp</div></div><div class="stat"><div class="n" style="font-size:40pt">${int(c.lig)}</div><div class="t">por ligação</div></div></div>
     <p>Com ${c.total} contatos${D.ads && !D.gbp && D.site ? ' pelos anúncios' : ''}, ainda é cedo para dizer qual dos dois seu cliente prefere.${D.ads && D.ads.outras > 0 ? ` ${pl(D.ads.outras, 'Outro contato veio', `Outros ${int(D.ads.outras)} contatos vieram`)} dos anúncios sem mostrar por qual caminho.` : ''}</p>
     <p><b>O que isso quer dizer para você:</b> vale responder rápido nos dois. Quem precisa do serviço costuma chamar outro se ninguém responde.</p>`);
   const significa = wa
@@ -1078,13 +1076,13 @@ function pgRetorno(D, n) {
   const um = e.canais.length === 1 && !e.taxas[0].canais[0].serv && k <= e.canais[0].contatos;
   const h = um ? `Se ${k} dos ${int(e.canais[0].contatos)} contatos ${k === 1 ? 'fechar' : 'fecharem'}, o mês se paga.` : e.taxas[0].canais.every(paga) ? (duas ? 'Mesmo na estimativa fraca, o mês se paga.' : 'Pela estimativa, o mês se paga.')
     : e.taxas.some(x => x.canais.some(paga)) ? 'O mês pode ter se pago. Depende de quantos fecharam.' : 'Por enquanto, a estimativa não cobre o investimento.';
-  const caixa = c => `<div class="stat">${dois ? `<div class="t">${c.nome}</div>` : ''}${c.serv ? `<div class="n">≈ ${brl0(c.fat)}</div><div class="d">${qtd(c.serv, 'serviço', 'serviços')}</div>` : `<div class="t"><b>Menos de 1 serviço</b></div><div class="d">São poucos contatos para esta conta dar um serviço inteiro.</div>`}</div>`;
-  const blocos = e.taxas.map(x => { const tx = taxaTxt(x.t); return `<p class="cen"><b>${x.nome ? 'Estimativa ' + x.nome : 'Estimativa'}:</b> se ${tx.txt} ${tx.verbo} serviço</p><div class="stats est2${dois ? '' : ' one'}">${x.canais.map(caixa).join('')}</div>`; }).join('');
+  const caixa = c => `<div class="stat">${dois ? `<div class="t">${c.nome}</div>` : ''}${c.serv ? `<div class="n">${dois ? '' : '≈ '}${brl0(c.fat)}</div><div class="d">${qtd(c.serv, 'serviço', 'serviços')}</div>` : `<div class="n">Menos de 1 serviço</div><div class="d">São poucos contatos para esta conta dar um serviço inteiro.</div>`}</div>`;
+  const blocos = e.taxas.map(x => { const tx = taxaTxt(x.t); return `<p class="cen"><b>${x.nome ? 'Estimativa ' + x.nome : 'Estimativa'}:</b> ${dois ? tx.txt : `se ${tx.txt} ${tx.verbo} serviço`}</p><div class="stats est2${dois ? '' : ' one'}">${x.canais.map(caixa).join('')}</div>`; }).join('');
   const base = e.canais.map(c => `<b>${qtd(c.contatos, 'contato', 'contatos')}</b> ${c.por}`).join(' e ');
-  const naoSoma = dois ? `<p class="cen"><b>Não some os dois lados.</b> ${temPeloPerfil(D) ? peloPerfilTxt : 'Quem viu o anúncio pode ter chamado pelo Perfil.'}</p>` : '';
+  const naoSoma = dois ? `<p class="cen"><b>Não some os dois lados.</b> A mesma pessoa pode estar nos dois.</p>` : '';
   const foraSite = D.ads && D.site && D.site.org ? `<p class="miudo">${pl(D.site.org, 'O contato', `Os ${int(D.site.org)} contatos`)} do site sem anúncio ${pl(D.site.org, 'ficou', 'ficaram')} fora desta conta.</p>` : '';
   return pagina(D, n, `<div class="tag">Quanto isso pode ter virado (estimativa)</div><h2>${h}</h2>
-    <p>Foram ${base}. ${k === 1 ? 'Um serviço paga' : `${int(k)} serviços pagam`} o mês. Ainda não sabemos quantos fecharam, então fizemos ${duas ? 'duas contas' : 'uma conta'}:</p>
+    <p>${dois ? '' : `Foram ${base}. `}${k === 1 ? 'Um serviço paga' : `${int(k)} serviços pagam`} o mês. Ainda não sabemos quantos fecharam${dois ? '.' : `, então fizemos ${duas ? 'duas contas' : 'uma conta'}:`}</p>
     ${blocos}${naoSoma}${foraSite}
     <div class="note">${duas ? 'São estimativas' : 'É uma estimativa'} de faturamento, não lucro nem venda confirmada. ${duas ? 'As taxas são suposições nossas' : 'A taxa é uma suposição nossa'}, e o serviço médio de ${brl0(D.hip.ticket)} é o valor da nossa planilha. Com os seus serviços fechados, trocamos por número de verdade.</div>`);
 }
