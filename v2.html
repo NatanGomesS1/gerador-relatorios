@@ -546,6 +546,7 @@ function validar(D) {
   if (!D.gbp) A.push(['info', 'Sem dados de GBP neste mês: as páginas do Perfil ficam fora do relatório.']);
   A.push(D.site ? ['info', `Site (GA4): ${int(D.site.org)} contatos pelo orgânico e ${int(D.site.ads)} pelo anúncio. A página do site entra no relatório.`]
     : ['info', 'Site (GA4): sem os campos __SITE_*.' + (ok(D.siteHon) && D.siteHon > 0 ? ' O cliente paga pelo site, então o relatório diz que ele ficou sem medição.' : ' O relatório não mostra a página do site.')]);
+  if (D.site && D.site.evol.length >= 2 && D.site.evol[D.site.evol.length - 2].org === 0) A.push(['warn', `Site: ${D.site.evol[D.site.evol.length - 2].mes.toLowerCase()} veio zerado na evolução. Pode ser falta de medição, então o gráfico mês a mês fica fora do relatório.`]);
   if (D.site && ok(D.site.cliques)) A.push(['info', `Site: ${int(D.site.cliques)} cliques sem anúncio, que são ${int(D.site.org)} contatos contados por sessão. O relatório usa ${int(D.site.org)}.`]);
   if (D.site && ok(D.site.dif)) A.push(['err', `Site: WhatsApp + ligações sem anúncio somam ${int(D.site.org)}, mas a evolução traz ${int(D.site.dif)} para ${D.mes.nome.toLowerCase()}. O relatório usa ${int(D.site.org)}. Confira qual vale antes de enviar.`]);
   if (D.site && D.ads && D.site.ads > 0 && !(D.ads.waSite > 0) && ok(D.ads.outras) && D.ads.outras > 0) A.push(['info', `O site registrou ${qtd(D.site.ads, 'contato', 'contatos')} vindos do anúncio, mas __ADS_WHATSAPP_SITE__ está zerado e há ${int(D.ads.outras)} em __ADS_OUTRAS_ACOES__. O relatório mostra cada um na sua página e não soma os dois.`]);
@@ -725,7 +726,7 @@ function manchete(D) {
   const ch = D.ads ? D.ads : D.gbp;
   const mes = D.mes.nome, ant = D.mesAnt;
   const c = ch.acoes, p = ch.prev.acoes;
-  if (!ok(p) || !p || !ant) return { c, p, h: D.ads && !D.gbp && D.site && D.site.org ? `Em ${mes.toLowerCase()}, ${qtd(c, 'pessoa chamou', 'pessoas chamaram')} pelos anúncios, e o site também trouxe contato.` : `Em ${mes.toLowerCase()}, ${qtd(c, 'pessoa entrou', 'pessoas entraram')} em contato com você.`, ri: null, margem: 0, alta: null };
+  if (!ok(p) || !p || !ant) return { c, p, h: D.ads && !D.gbp && D.site && D.site.org ? `Em ${mes.toLowerCase()}, ${pl(c, 'chegou', 'chegaram')} ${qtd(c, 'contato', 'contatos')} pelos anúncios, e o site também trouxe contato.` : `Em ${mes.toLowerCase()}, ${qtd(c, 'pessoa entrou', 'pessoas entraram')} em contato com você.`, ri: null, margem: 0, alta: null };
   const ri = ok(D.invest.prev) && D.invest.prev ? D.invest.cur / D.invest.prev : null;
   const antL = ant.toLowerCase();
   // Com números pequenos, alguns contatos a mais ou a menos é variação normal, não subida nem queda.
@@ -846,7 +847,7 @@ function pgCapa(D) {
   if (!ok(p) || !p || !ant) {
     const st = D.ads && D.site && D.site.org ? D.site : null;
     sub = st ? `${ok(D.invest.cur) ? `<p>Investimento do mês: ${brl(D.invest.cur)}.</p>` : ''}<div class="duo">${blocoCanal(D, 'Anúncios no Google', c, NaN, ok(ch.custo) && c ? `${brl(ch.custo / c)} por contato` : '')}${blocoCanal(D, 'Site, sem anúncio', st.org, NaN, 'WhatsApp e ligação')}</div>
-      <p class="miudo">Site, sem anúncio: gente que achou sua página sozinha no Google. A comparação com o mês anterior começa no próximo relatório.</p>`
+      <p class="miudo">Site, sem anúncio: gente que achou sua página sozinha no Google.</p>`
       : `<p>${pl(c, 'Ela chegou', 'Elas chegaram')} ${fonte}.</p>`;
   } else {
     const antL = ant.toLowerCase();
@@ -947,7 +948,9 @@ function pgAds(D, n) {
     <div class="pair">${temPrev && ok(p) ? `<div class="track"><div class="fill prev" style="width:${w(p)}"></div></div>` : ''}<div class="track"><div class="fill" style="width:${w(c)}"></div></div></div></div>`).join('');
   const cpa = a.acoes ? a.custo / a.acoes : NaN;
   const cpaP = ok(a.prev.custo) && a.prev.acoes ? a.prev.custo / a.prev.acoes : NaN;
-  let linha = `Cerca de <b>${porDia(a.acoes, D.mes.dias)}</b>.`;
+  // Com menos de 10 contatos, a mesma pessoa repetida ou poucos dias no ar mudam tudo: não fala em pessoas nem em média por dia.
+  const poucos = a.acoes < 10;
+  let linha = poucos ? '' : `Cerca de <b>${porDia(a.acoes, D.mes.dias)}</b>.`;
   if (ok(cpa)) linha += ` Cada contato custou <b>${brl(cpa)}</b> em anúncio.`;
   if (ok(cpaP)) linha += ` Em ${D.mesAnt.toLowerCase()}, custava <b>${brl(cpaP)}</b>.`;
   let insight = '';
@@ -967,7 +970,7 @@ function pgAds(D, n) {
   const fatorTxt = ok(a.fator) ? '<p class="miudo">Parte das ligações é estimada.</p>' : '';
   const perdidas = ok(a.perdidas) && a.perdidas > 0 ? `<div class="visitas"><b>${int(a.perdidas)}</b><span>${pl(a.perdidas, 'ligação sem atender', 'ligações sem atender')}<small>Quem liga e não é atendido costuma chamar o próximo da lista.</small></span></div>` : '';
   const visitas = ok(a.visitas) && a.visitas > 0 ? `<div class="visitas"><b>${int(a.visitas)}</b><span>visitas à loja${ok(a.prev.visitas) && D.mesAnt ? ` (${esc(D.mesAnt.toLowerCase())}: ${int(a.prev.visitas)})` : ''}<small>Estimativa do próprio Google, fora da conta de contatos.</small></span></div>` : '';
-  return pagina(D, n, `<div class="tag">Anúncios no Google</div><h2>${qtd(a.acoes, 'pessoa pediu', 'pessoas pediram')} para falar com você.</h2>
+  return pagina(D, n, `<div class="tag">Anúncios no Google</div><h2>${poucos ? `${qtd(a.acoes, 'contato chegou', 'contatos chegaram')} pelos anúncios.` : `${qtd(a.acoes, 'pessoa pediu', 'pessoas pediram')} para falar com você.`}</h2>
     ${aviso}<p>${linha}</p><div class="bars">${barras}</div>${legenda}${insight ? `<p>${insight}</p>` : ''}${perdidas}${visitas}${fatorTxt}`);
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -1009,9 +1012,10 @@ function pgSite(D, n) {
   const card = (t, v, sub) => `<div class="stat"><div class="n">${ok(v) ? int(v) : '—'}</div><div class="t">${t}</div>${sub ? `<div class="d">${sub}</div>` : ''}</div>`;
   const h = s.org ? `Seu site trouxe ${int(s.org)} ${s.org === 1 ? 'contato' : 'contatos'} sem anúncio.` : 'Seu site recebe quem clica nos anúncios.';
   let evol = '';
-  if (s.evol.length >= 2) {
+  // Mês anterior zerado pode ser falta de medição: o gráfico fica de fora e o painel avisa.
+  if (s.evol.length >= 2 && s.evol[s.evol.length - 2].org > 0) {
     const ev = s.evol.slice(-6), cur = ev[ev.length - 1], pen = ev[ev.length - 2], maior = [...ev].sort((x, y) => y.org - x.org)[0];
-    const fr = pen.org === cur.org ? `O mesmo número de ${pen.mes.toLowerCase()}.` : `Em ${pen.mes.toLowerCase()}, ${pen.org === 0 ? 'o site não registrou nenhum' : pl(pen.org, 'foi', 'foram') + ' ' + int(pen.org)}.`;
+    const fr = pen.org === cur.org ? `O mesmo número de ${pen.mes.toLowerCase()}.` : `Em ${pen.mes.toLowerCase()}, ${pl(pen.org, 'foi', 'foram')} ${int(pen.org)}.`;
     evol = `<p style="margin-top:4mm"><b>Contatos sem anúncio, nos últimos ${ev.length} meses:</b></p>${colunas(ev.map(e => ({ mes: ev.length > 4 ? e.mes.slice(0, 3) : e.mes, v: e.org })), 26)}<p>${fr}${maior.org > cur.org ? ` O mês mais alto foi ${maior.mes.toLowerCase()}, com ${int(maior.org)}.` : ''}</p>`;
   }
   return pagina(D, n, `<div class="tag">Seu site no Google</div><h2>${h}</h2>
