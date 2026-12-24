@@ -38,6 +38,7 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 - `__AVISO_MUDANCA__`: uma frase sobre algo que mudou no mês (ex.: o anúncio passou a levar para a página). Aparece em destaque na página de anúncios.
 - `__NOTA_NUMEROS__`: texto curto em HTML (título `<h3>` e parágrafos `<p>`) que vira a página "Antes dos números", logo depois da capa. Outras marcações são removidas.
 - `__GBP_AVALIACOES__`: total de avaliações do Perfil.
+- `__GBP_AVALIACOES_ANTERIOR__`: total de avaliações no fim do mês anterior (ou a linha "Avaliações (total)" no comparativo). Sai na tabela final.
 - `__GBP_IMPRESSOES_ANTERIOR__`: vezes que o Perfil apareceu no mês anterior. Também vale a linha "Vezes que o Perfil apareceu" no comparativo. Sai como "Em outubro, apareceu N vezes." na página do Perfil.
 - `__ATIVIDADES_MES__`: o que foi feito no Perfil no mês (texto ou lista em HTML, uma ação por linha). Preenche o campo "Perfil no Google" de "O que fizemos" quando ele está vazio; revise antes de baixar.
 - Mês sem dado na evolução (ex.: Julho antes do acompanhamento): use `—`, e não `0`.

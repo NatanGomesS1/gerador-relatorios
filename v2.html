@@ -412,6 +412,7 @@ function montarModelo(P) {
   D.hip = { pct: mp ? num(mp[1]) / 100 : NaN, ticket: mt ? num(mt[1]) : NaN };
 
   D.aval = num(P.__GBP_AVALIACOES__ ?? P.__GBP_TOTAL_AVALIACOES__);
+  D.avalPrev = [num(P.__GBP_AVALIACOES_ANTERIOR__), ant('Avaliações (total)'), ant('Avaliações no Perfil (total)')].find(ok) ?? NaN;
   D.avalNovas = num(P.__GBP_AVALIACOES_NOVAS__);
   D.avalPend = num(P.__GBP_AVALIACOES_PENDENTES__);
   D.notaMedia = num(P.__GBP_NOTA_MEDIA__);
@@ -1018,7 +1019,7 @@ function pgTabela(D, n) {
   if (D.gbp) {
     const g = D.gbp; sec('Perfil no Google');
     if (ok(g.imp)) row('Vezes que apareceu', g.impPrev, g.imp);
-    if (ok(D.aval)) row('Avaliações (total)', NaN, D.aval);
+    if (ok(D.aval)) row('Avaliações (total)', D.avalPrev, D.aval);
     row('Contatos (total)', g.prev.acoes, g.acoes);
     row('WhatsApp', g.prev.wa, g.wa); row('Ligações', g.prev.ligar, g.ligar); if (!D.linkWa) row('Cliques no site', g.prev.site, g.site);
     if (ok(g.rotas)) row(D.contarRotas ? 'Pedidos de rota' : 'Pedidos de rota (fora da contagem)', g.prev.rotas, g.rotas);
