@@ -216,7 +216,7 @@
   <div id="extras" hidden>
     <div class="sec" id="sec-msg">
     <h2>Mensagem para o WhatsApp</h2>
-    <p class="hint">Resumo no modelo aprovado. A versão curta não leva estimativa; a completa leva a mesma estimativa do relatório.</p>
+    <p class="hint">Resumo no modelo aprovado. A versão curta não leva estimativa; a completa leva as mesmas estimativas do relatório.</p>
     <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="msgCompleta"> <span>Mensagem completa (com investimento detalhado e estimativa)</span></label>
     <label for="contato">Nome de quem recebe <small>(opcional; fica guardado para este cliente)</small></label>
     <input type="text" id="contato" autocomplete="off" placeholder="Ex.: Jorge">
@@ -597,16 +597,21 @@ function canais(D) {
 // Quantos serviços pagam o investimento do mês.
 const servicosParaPagar = D => ok(D.hip.ticket) && D.hip.ticket > 0 && ok(D.invest.cur) && D.invest.cur > 0 ? Math.max(1, Math.ceil(D.invest.cur / D.hip.ticket)) : NaN;
 
-// Estimativa num canal só (anúncios; sem eles, o Perfil), para não contar a mesma pessoa duas vezes.
-// No máximo 1 em cada 10 contatos: a taxa do sistema só vale quando é menor.
-function estimativa(D) {
+// Estimativas num canal só (anúncios; sem eles, o Perfil), para não contar a mesma pessoa duas vezes.
+// Duas contas, para o cliente ter um parâmetro (decisão do Natan, 24/12/2026): fraca, 1 em cada 10; média, 3 em cada 10.
+// Se a taxa da planilha for menor que isso, vale a da planilha.
+function estimativas(D) {
   if (!ok(D.hip.pct) || !ok(D.hip.ticket) || !ok(D.invest.cur) || !D.invest.cur) return null;
   const peloAds = !!(D.ads && D.ads.acoes);
   const ch = peloAds ? D.ads : D.gbp;
   if (!ch || !ch.acoes) return null;
-  const t = Math.min(D.hip.pct, 0.1), serv = Math.floor(ch.acoes * t + 1e-9), fat = serv * D.hip.ticket;
-  if (!serv) return null; // com tão poucos contatos, a conta daria zero e não diz nada
-  return { t, serv, fat, m: fat / D.invest.cur, contatos: ch.acoes, peloAds };
+  const contas = [['Estimativa fraca', 0.1], ['Estimativa média', 0.3]].map(([nome, max]) => {
+    const t = Math.min(D.hip.pct, max), serv = Math.floor(ch.acoes * t + 1e-9), fat = serv * D.hip.ticket;
+    return { nome, t, serv, fat, m: fat / D.invest.cur };
+  });
+  if (!contas[0].serv) return null; // com tão poucos contatos, a conta daria zero e não diz nada
+  if (contas[1].t === contas[0].t) { contas.pop(); contas[0].nome = 'Estimativa'; }
+  return { contas, contatos: ch.acoes, peloAds };
 }
 
 const avalBaixa = D => ok(D.aval) && D.aval < 10;
@@ -699,7 +704,7 @@ function taxaTxt(t) {
   if (k % 10 === 0) return { txt: `${k / 10} em cada 10 contatos`, verbo: k === 10 ? 'virou' : 'viraram' };
   return { txt: `${k}% dos contatos`, verbo: 'viraram' };
 }
-// Mensagem no modelo aprovado pelo Natan (24/11/2026). Curta: sem estimativa. Completa: com investimento detalhado e a mesma estimativa do relatório.
+// Mensagem no modelo aprovado pelo Natan (24/11/2026). Curta: sem estimativa. Completa: com investimento detalhado e as mesmas estimativas do relatório.
 function mensagemWhats(D, completa) {
   const mes = D.mes.nome, ano = (String(D.periodo).match(/\d{4}/) || [''])[0];
   const antL = D.mesAnt ? D.mesAnt.toLowerCase() : '';
@@ -735,10 +740,10 @@ function mensagemWhats(D, completa) {
     if (temAds) L.push('_Não somamos os dois: quem vê o anúncio às vezes liga pelo Perfil._');
   }
   if (D.site && D.site.org) L.push('', `🌐 Site: *${int(D.site.org)} contatos* sem anúncio (busca orgânica)`);
-  const e = estimativa(D);
-  if (e && e.serv) {
-    const tx = taxaTxt(e.t);
-    L.push('', `🔧 Estimativa: se ${tx.txt} ${e.peloAds ? 'dos anúncios' : 'do Perfil'} ${tx.verbo} serviço, com um serviço médio de *${reais(D.hip.ticket)}*, foram cerca de *${int(e.serv)} ${e.serv === 1 ? 'serviço' : 'serviços'} (~${reais(e.fat)})*.`);
+  const e = estimativas(D);
+  if (e) {
+    const partes = e.contas.map(c => { const tx = taxaTxt(c.t); return `se ${tx.txt} ${tx.verbo} serviço, foram cerca de *${int(c.serv)} ${c.serv === 1 ? 'serviço' : 'serviços'} (~${reais(c.fat)})*`; });
+    L.push('', `🔧 Estimativa só com ${e.peloAds ? 'os anúncios' : 'o Perfil'}, com um serviço médio de *${reais(D.hip.ticket)}*: ${partes.join('; ')}.`);
   }
   L.push('', `📌 Me conta: quantos serviços vieram do Google em ${mes.toLowerCase()} e quanto você cobra em média por serviço? Com esses números, a estimativa vira resultado de verdade.`);
   return L.join('\n');
@@ -982,18 +987,20 @@ function pgBuscas(D, n) {
 }
 
 function pgRetorno(D, n) {
-  const e = estimativa(D); if (!e) return '';
-  const k = servicosParaPagar(D);
-  const h = e.m >= 1 ? 'Mesmo na conta cautelosa, o investimento se paga.' : 'Na conta cautelosa, o investimento ainda não se paga.';
-  const tx = taxaTxt(e.t);
+  const e = estimativas(D); if (!e) return '';
+  const duas = e.contas.length > 1, baixa = e.contas[0], alta = e.contas[e.contas.length - 1];
+  let h;
+  if (baixa.m >= 1) h = duas ? 'Mesmo na estimativa fraca, o investimento se paga.' : 'Pela estimativa, o investimento se paga.';
+  else if (alta.m >= 1) h = 'Na estimativa fraca, ainda não se paga. Na média, sim.';
+  else h = 'Por enquanto, o retorno estimado não cobre o investimento.';
   const fonte = e.peloAds ? 'pelos anúncios' : 'pelo Perfil no Google';
-  const card = `<div class="stat"><div class="t">Se <b>${tx.txt}</b> ${tx.verbo} serviço</div><div class="n">≈ ${brl0(e.fat)}</div><div class="d">${int(e.serv)} ${e.serv === 1 ? 'serviço' : 'serviços'} · ${vezes(e.m)}</div></div>`;
-  const pagar = e.m >= 1 ? '' : `<p>Para pagar o mês, são <b>${k} serviços</b>.</p>`;
+  const cards = e.contas.map(c => { const tx = taxaTxt(c.t); return `<div class="stat"><div class="t">${c.nome}: se <b>${tx.txt}</b> ${tx.verbo} serviço</div><div class="n">≈ ${brl0(c.fat)}</div><div class="d">${int(c.serv)} ${c.serv === 1 ? 'serviço' : 'serviços'} · ${vezes(c.m)}</div></div>`; }).join('');
+  const pagar = baixa.m >= 1 ? '' : `<p>Para pagar o mês, são <b>${servicosParaPagar(D)} serviços</b>.</p>`;
   const fora = e.peloAds && D.gbp && D.gbp.acoes ? `<p>Os <b>${int(D.gbp.acoes)} contatos</b> do Perfil no Google ficaram fora desta conta, porque parte deles pode ter visto o anúncio antes.</p>` : '';
   return pagina(D, n, `<div class="tag">Quanto isso pode ter virado (estimativa)</div><h2>${h}</h2>
-    <p>Ainda não sabemos quantos contatos viraram serviço. Por isso, fizemos uma conta só com os <b>${int(e.contatos)} contatos</b> ${fonte}${e.peloAds && ok(D.ads.fator) ? ' (parte das ligações é estimada)' : ''} e serviço médio de <b>${brl0(D.hip.ticket)}</b>:</p>
-    <div class="stats one">${card}</div>${pagar}${fora}
-    <div class="note">É uma estimativa, não venda confirmada. Com os seus registros de serviços fechados, trocamos a estimativa por número de verdade.</div>`);
+    <p>Ainda não sabemos quantos contatos viraram serviço. Por isso, fizemos ${duas ? 'duas contas' : 'uma conta'} só com os <b>${int(e.contatos)} contatos</b> ${fonte}${e.peloAds && ok(D.ads.fator) ? ' (parte das ligações é estimada)' : ''} e serviço médio de <b>${brl0(D.hip.ticket)}</b>:</p>
+    <div class="stats one">${cards}</div>${pagar}${fora}
+    <div class="note">${duas ? 'São estimativas' : 'É uma estimativa'} de faturamento, não de lucro nem de venda confirmada. Com os seus registros de serviços fechados, trocamos a estimativa por número de verdade.</div>`);
 }
 
 const linhas = t => String(t || '').split(/\r?\n/).map(s => s.replace(/^\s*[-•*–·]\s*/, '').trim()).filter(Boolean);
@@ -1113,7 +1120,7 @@ function mostrarAlertas(D) {
   if (!['fzGbp', 'fzAds', 'fzSite'].some(id => $(id).value.trim())) extra.push(['warn', 'A página "O que fizemos no mês" está vazia e fica fora do relatório. Cole o histórico do seu sistema nos campos abaixo.']);
   if (D.gbp && D.gbp.acoes !== D.gbp.bruto.acoes) extra.push(['info', D.contarRotas ? `Pedidos de rota na contagem: o Perfil conta ${int(D.gbp.acoes)} contatos em vez de ${int(D.gbp.bruto.acoes)}. As estimativas usam ${int(D.gbp.acoes)}.` : `Pedidos de rota fora da contagem: o Perfil conta ${int(D.gbp.acoes)} contatos (ligações + WhatsApp + site) em vez de ${int(D.gbp.bruto.acoes)}. As estimativas usam ${int(D.gbp.acoes)}.`]);
   if (D.gbp) (D.gbp.evolDif || []).forEach(x => extra.push(['warn', `Perfil, ${x.mes}: a tabela de evolução da planilha diz ${int(x.evol)}, mas o total usado na capa é ${int(x.usado)}. O gráfico usa ${int(x.usado)}. Confira esse mês na planilha.`]));
-  if (ok(D.hip.pct) && ok(D.hip.ticket) && ok(D.invest.cur) && !estimativa(D)) extra.push(['info', 'Poucos contatos no mês para uma estimativa de retorno: essa página fica fora do relatório.']);
+  if (ok(D.hip.pct) && ok(D.hip.ticket) && ok(D.invest.cur) && !estimativas(D)) extra.push(['info', 'Poucos contatos no mês para uma estimativa de retorno: essa página fica fora do relatório.']);
   if (D.gbp && D.linkWa) extra.push(['info', 'Botão "Site" do Perfil abre o WhatsApp: os cliques no site estão somados ao WhatsApp.']);
   if (avalBaixa(D)) extra.push(['warn', `Atenção: o perfil tem só ${int(D.aval)} ${D.aval === 1 ? 'avaliação' : 'avaliações'}. O relatório inclui a página de avaliações e o passo de pedir avaliações.`]);
   const todos = [...D.alertas, ...extra];
