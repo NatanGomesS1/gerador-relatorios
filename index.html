@@ -213,7 +213,7 @@
     </div>
     <p class="hint">Aparece pequena no topo da capa. Prefira PNG com fundo transparente. A logo fica guardada só neste navegador e volta sozinha da próxima vez que você gerar o relatório deste cliente.</p>
     <h3>Pedidos de rota</h3>
-    <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="rotas" style="margin-top:3px"> <span>Contar pedidos de rota do Perfil como resultado <small style="color:var(--muted)">(marque só para clientes em que a visita à loja importa; desmarcado, as rotas aparecem só na tabela final)</small></span></label>
+    <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="rotas" style="margin-top:3px"> <span>Contar pedidos de rota do Perfil como resultado <small style="color:var(--muted)">(marque só para clientes em que a visita à loja importa; desmarcado, as rotas saem do relatório e não contam)</small></span></label>
     <h3>Botão "Site" do Perfil</h3>
     <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="linkWa" style="margin-top:3px"> <span>O botão "Site" do Perfil abre o WhatsApp <small style="color:var(--muted)">(marcado, os cliques no site contam como WhatsApp e o relatório não fala em site)</small></span></label>
     <p class="hint">As duas caixas ficam guardadas por cliente neste navegador.</p>
@@ -345,6 +345,7 @@ function montarModelo(P) {
     const evol = tabela(P.__GBP_EVOLUCAO_HTML__).slice(1).map(r => ({ mes: curto(r[0]), v: num(r[1]) })).filter(x => ok(x.v));
     D.gbp = {
       acoes: ok(gbpAcoes) ? gbpAcoes : 0, imp: gbpImp,
+      impPrev: [num(P.__GBP_IMPRESSOES_ANTERIOR__), ant('Vezes que o Perfil apareceu'), ant('Impressões do Perfil'), ant('Visualizações do Perfil')].find(ok) ?? NaN,
       ligar: num(P.__GBP_CLIQUES_LIGAR__ ?? P.__GBP_CHAMADAS__), wa: num(P.__GBP_CLIQUES_WHATSAPP__ ?? P.__GBP_MENSAGENS__),
       site: num(P.__GBP_CLIQUES_SITE__ ?? P.__GBP_CLIQUES__), rotas: num(P.__GBP_PEDIDOS_ROTA__ ?? P.__GBP_ROTAS__),
       prev: {
@@ -702,6 +703,7 @@ function pgGbp(D, n) {
   const g = D.gbp; if (!g) return '';
   const temImp = ok(g.imp) && g.imp > 0;
   const h = temImp ? `Seu perfil apareceu ${int(g.imp)} vezes. ${int(g.acoes)} pessoas chamaram.` : `${int(g.acoes)} pessoas chamaram pelo seu perfil.`;
+  const antImp = temImp && ok(g.impPrev) && g.impPrev > 0 && D.mesAnt ? `<p>Em ${esc(D.mesAnt.toLowerCase())}, apareceu <b>${int(g.impPrev)}</b> vezes.</p>` : '';
   const taxa = temImp && g.acoes ? `<p>De cada <b>100 pessoas</b> que viram seu perfil, cerca de <b>${Math.max(1, Math.round(g.acoes / g.imp * 100))}</b> entraram em contato.</p>` : '';
   const st = [['WhatsApp', g.wa, g.prev.wa], ['ligações', g.ligar, g.prev.ligar], ['pedidos de rota', g.rotas, g.prev.rotas], ['cliques no site', g.site, g.prev.site]]
     .filter(s => (D.contarRotas || s[0] !== 'pedidos de rota') && ok(s[1]) && s[1] > 0).slice(0, 4)
@@ -710,7 +712,7 @@ function pgGbp(D, n) {
   if (g.evol.length >= 2) {
     evol = `<p style="margin-top:5mm"><b>Os últimos ${g.evol.slice(-3).length} meses:</b></p>${colunas(g.evol.slice(-3), 30)}<p>${tendencia(g.evol)}</p>`;
   }
-  return pagina(D, n, `<div class="tag">Seu Perfil no Google (Maps)</div><h2>${h}</h2>${taxa}<div class="stats">${st}</div>${evol}`);
+  return pagina(D, n, `<div class="tag">Seu Perfil no Google (Maps)</div><h2>${h}</h2>${antImp}${taxa}<div class="stats">${st}</div>${evol}`);
 }
 
 function pgCanais(D, n) {
@@ -820,11 +822,11 @@ function pgTabela(D, n) {
   }
   if (D.gbp) {
     const g = D.gbp; sec('Perfil no Google');
-    if (ok(g.imp)) row('Vezes que apareceu', NaN, g.imp);
+    if (ok(g.imp)) row('Vezes que apareceu', g.impPrev, g.imp);
     if (ok(D.aval)) row('Avaliações (total)', NaN, D.aval);
     row('Contatos (total)', g.prev.acoes, g.acoes);
     row('WhatsApp', g.prev.wa, g.wa); row('Ligações', g.prev.ligar, g.ligar); if (!D.linkWa) row('Cliques no site', g.prev.site, g.site);
-    if (ok(g.rotas)) row(D.contarRotas ? 'Pedidos de rota' : 'Pedidos de rota (fora da contagem)', g.prev.rotas, g.rotas);
+    if (ok(g.rotas) && D.contarRotas) row('Pedidos de rota', g.prev.rotas, g.rotas);
   }
   return pagina(D, n, `<div class="tag">Para quem gosta de detalhe</div><h2 style="font-size:15pt">Todos os números do mês</h2>
     <table><tr><th>Indicador</th><th>${ant}</th><th>${esc(D.mes.nome)}</th></tr>${L.join('')}</table>`, '— = dado não recebido');
@@ -926,7 +928,13 @@ function atualizar() {
   ajustarZoom();
 }
 
-let avalCliente = '';
+let avalCliente = '', fzCliente = '';
+// __ATIVIDADES_MES__ pode vir em HTML (lista) ou texto: vira uma linha por item.
+function textoAtividades(v) {
+  const t = String(v || '').replace(/<\/(li|p|div)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+  const d = new DOMParser().parseFromString(t, 'text/html').body.textContent; // só lê o texto: nada é executado
+  return d.split('\n').map(l => l.replace(/^[\s•\-–]+/, '').trim()).filter(Boolean).join('\n');
+}
 function gerar() {
   try {
     const P = lerEntrada($('entrada').value);
@@ -938,6 +946,10 @@ function gerar() {
     else if ($('avaliacoes').value.trim() !== '' && modelo.gbp && normTxt(modelo.cliente) === normTxt(avalCliente)) modelo.aval = num($('avaliacoes').value);
     else $('avaliacoes').value = '';
     avalCliente = modelo.cliente;
+    if (normTxt(modelo.cliente) !== normTxt(fzCliente)) ['fzGbp', 'fzAds', 'fzSite'].forEach(id => $(id).value = '');
+    fzCliente = modelo.cliente;
+    const ativ = textoAtividades(P.__ATIVIDADES_MES__);
+    if (ativ && !$('fzGbp').value.trim()) $('fzGbp').value = ativ;
     $('rotas').checked = lerOpcao('rotas', modelo.cliente, !!(modelo.gbp && modelo.gbp.rotasNoTotal));
     $('linkWa').checked = lerOpcao('linkwa', modelo.cliente, false);
     aplicarLinkWa(modelo, $('linkWa').checked); aplicarRotas(modelo, $('rotas').checked);

@@ -24,7 +24,9 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 - Detecta os canais: só Ads, só GBP ou os dois. Páginas de canal ausente somem.
 - Faz as contas: comparação com o mês anterior, custo por contato, contatos por dia, WhatsApp x ligação e cenários de retorno (a partir da hipótese de % e ticket).
 - Escreve as frases por regra (manchete, tendência, maioria) e sugere 3 próximos passos.
-- **Pedidos de rota** ficam fora da contagem por padrão (o Google infla esse número). Nesse caso, contato do Perfil = ligações + WhatsApp + site, e as estimativas usam esse total. Marque a caixa só para clientes em que a visita à loja importa.
+- **Pedidos de rota** ficam fora da contagem por padrão (o Google infla esse número). Nesse caso, contato do Perfil = ligações + WhatsApp + site, e as estimativas usam esse total. Marque a caixa só para clientes em que a visita à loja importa. Desmarcada, as rotas saem do relatório (nem na tabela final aparecem). A caixa vem marcada sozinha quando o total da tabela já inclui as rotas (cliente com IncluirRotas na planilha), e a sua escolha fica guardada por cliente neste navegador.
+- **Botão "Site" do Perfil que abre o WhatsApp** (cliente sem site, LinkPerfilWhatsApp na planilha): marque a caixa em Ajustes. Os cliques no site passam a contar como WhatsApp e o relatório não fala em site. Também fica guardada por cliente.
+- **"O que fizemos no mês"** muda de cliente para cliente: ao gerar outro cliente, os três campos são limpos.
 - Avisa quando o Perfil tem menos de 10 avaliações: o relatório ganha uma página sobre isso e o passo "pedir avaliação aos clientes". O total pode vir do campo da tela ou de `__GBP_AVALIACOES__` na tabela.
 - Escreve a mensagem do WhatsApp com a mesma manchete da capa, o número com comparação e o passo mais importante (avaliações primeiro, se o perfil tiver poucas). Não leva estimativa em R$, porque fora do PDF ela pode ser lida como promessa.
 - Confere os dados e avisa só no painel, sem ir para o PDF: soma das campanhas diferente do total, partes que não fecham, falta de mês anterior ou de hipótese.
@@ -36,6 +38,8 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 - `__AVISO_MUDANCA__`: uma frase sobre algo que mudou no mês (ex.: o anúncio passou a levar para a página). Aparece em destaque na página de anúncios.
 - `__NOTA_NUMEROS__`: texto curto em HTML (título `<h3>` e parágrafos `<p>`) que vira a página "Antes dos números", logo depois da capa. Outras marcações são removidas.
 - `__GBP_AVALIACOES__`: total de avaliações do Perfil.
+- `__GBP_IMPRESSOES_ANTERIOR__`: vezes que o Perfil apareceu no mês anterior. Também vale a linha "Vezes que o Perfil apareceu" no comparativo. Sai como "Em outubro, apareceu N vezes." na página do Perfil.
+- `__ATIVIDADES_MES__`: o que foi feito no Perfil no mês (texto ou lista em HTML, uma ação por linha). Preenche o campo "Perfil no Google" de "O que fizemos" quando ele está vazio; revise antes de baixar.
 - Mês sem dado na evolução (ex.: Julho antes do acompanhamento): use `—`, e não `0`.
 
 **Privacidade:** os dados ficam no navegador e não são enviados para lugar nenhum.
