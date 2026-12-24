@@ -229,7 +229,7 @@
     </div>
     <p class="hint">Aparece pequena no topo da capa. Prefira PNG com fundo transparente. A logo fica guardada só neste navegador e volta sozinha da próxima vez que você gerar o relatório deste cliente.</p>
     <h3>Pedidos de rota</h3>
-    <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="rotas" style="margin-top:3px"> <span>Contar pedidos de rota do Perfil como resultado <small style="color:var(--muted)">(marque só para clientes em que a visita à loja importa; desmarcado, as rotas saem do relatório e não contam)</small></span></label>
+    <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="rotas" style="margin-top:3px"> <span>Contar pedidos de rota do Perfil como resultado <small style="color:var(--muted)">(marque só para clientes em que a visita à loja importa; desmarcado, as rotas continuam no relatório, num bloco à parte, mas não contam como contato nem na estimativa)</small></span></label>
     <h3>Botão "Site" do Perfil</h3>
     <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="linkWa" style="margin-top:3px"> <span>O botão "Site" do Perfil abre o WhatsApp <small style="color:var(--muted)">(marcado, os cliques no site contam como WhatsApp e o relatório não fala em site)</small></span></label>
     <p class="hint">As duas caixas ficam guardadas por cliente neste navegador.</p>
@@ -885,6 +885,8 @@ function pgGbp(D, n) {
   const st = [['WhatsApp', g.wa, g.prev.wa], ['ligações', g.ligar, g.prev.ligar], ['pedidos de rota', g.rotas, g.prev.rotas], ['cliques no site', g.site, g.prev.site]]
     .filter(s => (D.contarRotas || s[0] !== 'pedidos de rota') && ok(s[1]) && s[1] > 0).slice(0, 4)
     .map(([t, v, p]) => `<div class="stat"><div class="n">${int(v)}</div><div class="t">${t}</div>${ok(p) && D.mesAnt ? `<div class="d">${D.mesAnt.toLowerCase()}: ${int(p)}</div>` : ''}</div>`).join('');
+  // Rotas fora da conta: continuam visíveis num bloco à parte, sem entrar nos contatos nem na estimativa.
+  const rotasFora = !D.contarRotas && ok(g.rotas) && g.rotas > 0 ? `<div class="visitas"><b>${int(g.rotas)}</b><span>pedidos de rota${ok(g.prev.rotas) && D.mesAnt ? ` (${esc(D.mesAnt.toLowerCase())}: ${int(g.prev.rotas)})` : ''}<small>Pessoas que pediram o caminho até você. Fora da conta de contatos.</small></span></div>` : '';
   let evol = '';
   if (g.evol.length >= 2) {
     evol = `<p style="margin-top:5mm"><b>Os últimos ${g.evol.slice(-3).length} meses:</b></p>${colunas(g.evol.slice(-3), 30)}<p>${tendencia(g.evol)}</p>`;
@@ -893,7 +895,7 @@ function pgGbp(D, n) {
   if (ok(D.avalNovas) && D.avalNovas > 0) {
     aval = `<p>Chegaram <b>${int(D.avalNovas)} ${D.avalNovas === 1 ? 'avaliação nova' : 'avaliações novas'}</b> em ${esc(D.mes.nome.toLowerCase())}.${ok(D.notaMedia) ? ` Nota média: <b>${String(D.notaMedia).replace('.', ',')}</b>.` : ''}${ok(D.avalPend) && D.avalPend === 0 ? ' Respondemos todas.' : ''}</p>`;
   }
-  return pagina(D, n, `<div class="tag">Seu Perfil no Google (Maps)</div><h2>${h}</h2>${antImp}${taxa}<div class="stats">${st}</div>${aval}${evol}`);
+  return pagina(D, n, `<div class="tag">Seu Perfil no Google (Maps)</div><h2>${h}</h2>${antImp}${taxa}<div class="stats">${st}</div>${rotasFora}${aval}${evol}`);
 }
 
 function pgSite(D, n) {
@@ -1019,7 +1021,7 @@ function pgTabela(D, n) {
     if (ok(D.aval)) row('Avaliações (total)', NaN, D.aval);
     row('Contatos (total)', g.prev.acoes, g.acoes);
     row('WhatsApp', g.prev.wa, g.wa); row('Ligações', g.prev.ligar, g.ligar); if (!D.linkWa) row('Cliques no site', g.prev.site, g.site);
-    if (ok(g.rotas) && D.contarRotas) row('Pedidos de rota', g.prev.rotas, g.rotas);
+    if (ok(g.rotas)) row(D.contarRotas ? 'Pedidos de rota' : 'Pedidos de rota (fora da contagem)', g.prev.rotas, g.rotas);
   }
   return pagina(D, n, `<div class="tag">Para quem gosta de detalhe</div><h2 style="font-size:15pt">Todos os números do mês</h2>
     <table><tr><th>Indicador</th><th>${ant}</th><th>${esc(D.mes.nome)}</th></tr>${L.join('')}</table>`, '— = dado não recebido');
