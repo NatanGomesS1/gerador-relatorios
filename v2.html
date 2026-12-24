@@ -230,6 +230,9 @@
     <p class="hint">Aparece pequena no topo da capa. Prefira PNG com fundo transparente. A logo fica guardada só neste navegador e volta sozinha da próxima vez que você gerar o relatório deste cliente.</p>
     <h3>Pedidos de rota</h3>
     <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="rotas" style="margin-top:3px"> <span>Contar pedidos de rota do Perfil como resultado <small style="color:var(--muted)">(marque só para clientes em que a visita à loja importa; desmarcado, as rotas aparecem só na tabela final)</small></span></label>
+    <h3>Botão "Site" do Perfil</h3>
+    <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="linkWa" style="margin-top:3px"> <span>O botão "Site" do Perfil abre o WhatsApp <small style="color:var(--muted)">(marcado, os cliques no site contam como WhatsApp e o relatório não fala em site)</small></span></label>
+    <p class="hint">As duas caixas ficam guardadas por cliente neste navegador.</p>
     <label for="avaliacoes">Avaliações no Perfil do Google <small>(total hoje; deixe vazio se não souber)</small></label>
     <input type="number" id="avaliacoes" min="0" step="1">
     <p class="hint">Com menos de 10 avaliações, o relatório ganha uma página sobre isso e um passo para o cliente pedir avaliações.</p>
@@ -395,6 +398,10 @@ function montarModelo(P) {
       evol, bruto: { acoes: ok(gbpAcoes) ? gbpAcoes : 0, prev: NaN, evol }
     };
     D.gbp.bruto.prev = D.gbp.prev.acoes;
+    const g0 = D.gbp;
+    g0.orig = { wa: g0.wa, site: g0.site, pwa: g0.prev.wa, psite: g0.prev.site };
+    // A planilha soma as rotas no total quando o cliente está com IncluirRotas: aí a caixa já vem marcada.
+    g0.rotasNoTotal = ok(gbpAcoes) && ok(g0.rotas) && g0.rotas > 0 && [g0.ligar, g0.wa, g0.site].every(ok) && g0.ligar + g0.wa + g0.site + g0.rotas === gbpAcoes;
   }
 
   // Hipótese de fechamento
@@ -422,6 +429,8 @@ function montarModelo(P) {
   // Nome de quem recebe: __CONTATO_NOME__; senão __PRIMEIRO_NOME__, desde que não seja o próprio responsável da agência.
   const prim = String(P.__PRIMEIRO_NOME__ || '').trim(), resp1 = D.resp.split(/\s+/)[0] || '';
   D.contato = String(P.__CONTATO_NOME__ || '').trim() || (prim && normTxt(prim) !== normTxt(resp1) ? prim : '');
+  // Tabela da planilha Relatórios Geral: __PRIMEIRO_NOME__ vem com o nome da empresa e __RESPONSAVEL__ com o contato do cliente.
+  if (!String(P.__CONTATO_NOME__ || '').trim() && D.resp && prim && normTxt(prim) === normTxt(D.cliente)) { D.contato = D.resp; D.resp = ''; }
   validar(D);
   return D;
 }
@@ -444,6 +453,18 @@ function limparNota(html) {
 /* ============================================================
    3. Conferências (aparecem só no painel, não no PDF)
    ============================================================ */
+// Em alguns clientes o botão "Site" do Perfil leva para o WhatsApp: aí o clique no site é um contato de WhatsApp.
+function aplicarLinkWa(D, on) {
+  const g = D.gbp; if (!g) return;
+  const o = g.orig, soma = (a, b) => ok(a) || ok(b) ? (ok(a) ? a : 0) + (ok(b) ? b : 0) : NaN;
+  D.linkWa = on;
+  g.wa = on ? soma(o.wa, o.site) : o.wa; g.site = on ? NaN : o.site;
+  g.prev.wa = on ? soma(o.pwa, o.psite) : o.pwa; g.prev.site = on ? NaN : o.psite;
+}
+const chaveOpcao = (k, c) => k + ':' + String(c || '').trim().toLowerCase();
+function lerOpcao(k, c, padrao) { try { const v = localStorage.getItem(chaveOpcao(k, c)); return v === null ? padrao : v === '1'; } catch (e) { return padrao; } }
+function guardarOpcao(k, c, v) { try { localStorage.setItem(chaveOpcao(k, c), v ? '1' : '0'); } catch (e) {} }
+
 // Rotas são infladas pelo próprio Google e só contam como resultado quando a caixa está marcada.
 function aplicarRotas(D, contar) {
   const g = D.gbp; if (!g) return;
@@ -995,7 +1016,7 @@ function pgTabela(D, n) {
     if (ok(g.imp)) row('Vezes que apareceu', NaN, g.imp);
     if (ok(D.aval)) row('Avaliações (total)', NaN, D.aval);
     row('Contatos (total)', g.prev.acoes, g.acoes);
-    row('WhatsApp', g.prev.wa, g.wa); row('Ligações', g.prev.ligar, g.ligar); row('Cliques no site', g.prev.site, g.site);
+    row('WhatsApp', g.prev.wa, g.wa); row('Ligações', g.prev.ligar, g.ligar); if (!D.linkWa) row('Cliques no site', g.prev.site, g.site);
     if (ok(g.rotas)) row(D.contarRotas ? 'Pedidos de rota' : 'Pedidos de rota (fora da contagem)', g.prev.rotas, g.rotas);
   }
   return pagina(D, n, `<div class="tag">Para quem gosta de detalhe</div><h2 style="font-size:15pt">Todos os números do mês</h2>
@@ -1051,6 +1072,7 @@ function mostrarAlertas(D) {
   const extra = [];
   if (!['fzGbp', 'fzAds', 'fzSite'].some(id => $(id).value.trim())) extra.push(['warn', 'A página "O que fizemos no mês" está vazia e fica fora do relatório. Cole o histórico do seu sistema nos campos abaixo.']);
   if (D.gbp && D.gbp.acoes !== D.gbp.bruto.acoes) extra.push(['info', D.contarRotas ? `Pedidos de rota na contagem: o Perfil conta ${int(D.gbp.acoes)} contatos em vez de ${int(D.gbp.bruto.acoes)}. As estimativas usam ${int(D.gbp.acoes)}.` : `Pedidos de rota fora da contagem: o Perfil conta ${int(D.gbp.acoes)} contatos (ligações + WhatsApp + site) em vez de ${int(D.gbp.bruto.acoes)}. As estimativas usam ${int(D.gbp.acoes)}.`]);
+  if (D.gbp && D.linkWa) extra.push(['info', 'Botão "Site" do Perfil abre o WhatsApp: os cliques no site estão somados ao WhatsApp.']);
   if (avalBaixa(D)) extra.push(['warn', `Atenção: o perfil tem só ${int(D.aval)} ${D.aval === 1 ? 'avaliação' : 'avaliações'}. O relatório inclui a página de avaliações e o passo de pedir avaliações.`]);
   const todos = [...D.alertas, ...extra];
   $('alertas').innerHTML = todos.map(([t, m]) => `<div class="alert ${t === 'err' ? 'err' : t === 'info' ? 'ok' : ''}">${esc(m)}</div>`).join('');
@@ -1089,7 +1111,7 @@ function atualizar() {
   if (!modelo) return;
   const av = $('avaliacoes').value.trim();
   modelo.aval = av === '' ? NaN : num(av);
-  aplicarRotas(modelo, $('rotas').checked);
+  aplicarLinkWa(modelo, $('linkWa').checked); aplicarRotas(modelo, $('rotas').checked);
   $('preview').innerHTML = render(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value);
   $('previewTitle').hidden = false;
   refazerMsg(false);
@@ -1110,7 +1132,9 @@ function gerar() {
     else if ($('avaliacoes').value.trim() !== '' && modelo.gbp && normTxt(modelo.cliente) === normTxt(avalCliente)) modelo.aval = num($('avaliacoes').value);
     else $('avaliacoes').value = '';
     avalCliente = modelo.cliente;
-    aplicarRotas(modelo, $('rotas').checked);
+    $('rotas').checked = lerOpcao('rotas', modelo.cliente, !!(modelo.gbp && modelo.gbp.rotasNoTotal));
+    $('linkWa').checked = lerOpcao('linkwa', modelo.cliente, false);
+    aplicarLinkWa(modelo, $('linkWa').checked); aplicarRotas(modelo, $('rotas').checked);
     modelo.logo = lerLogo(modelo.cliente);
     mostrarLogo();
     $('passos').value = sugestoes(modelo);
@@ -1216,7 +1240,8 @@ $('logoArq').onchange = async () => {
   $('logoArq').value = '';
 };
 $('btnTirarLogo').onclick = () => { if (!modelo) return; modelo.logo = ''; guardarLogo(modelo.cliente, ''); mostrarLogo(); atualizar(); };
-$('rotas').onchange = () => { if (!modelo) return; aplicarRotas(modelo, $('rotas').checked); $('passos').value = sugestoes(modelo); atualizar(); };
+$('linkWa').onchange = () => { if (!modelo) return; guardarOpcao('linkwa', modelo.cliente, $('linkWa').checked); aplicarLinkWa(modelo, $('linkWa').checked); aplicarRotas(modelo, $('rotas').checked); $('passos').value = sugestoes(modelo); atualizar(); };
+$('rotas').onchange = () => { if (!modelo) return; guardarOpcao('rotas', modelo.cliente, $('rotas').checked); aplicarLinkWa(modelo, $('linkWa').checked); aplicarRotas(modelo, $('rotas').checked); $('passos').value = sugestoes(modelo); atualizar(); };
 $('avaliacoes').onchange = () => {
   if (!modelo) return;
   const av = $('avaliacoes').value.trim();
