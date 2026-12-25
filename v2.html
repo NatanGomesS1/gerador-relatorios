@@ -278,24 +278,28 @@
     </div>
 
     <div class="sec" id="sec-web">
-    <h2>Versão web (arquivo para o cliente)</h2>
-    <p class="hint">O mesmo relatório do PDF, numa página feita para o celular. Sai como um arquivo que você manda só para o cliente, pelo WhatsApp: não fica publicado em lugar nenhum. Abre no celular e no computador, sem zoom.</p>
+    <h2>Versão web (link para o cliente)</h2>
+    <p class="hint">O mesmo relatório do PDF, numa página feita para o celular. No WhatsApp o link aparece com capa e título. O conteúdo vai embaralhado para o GitHub: só abre para quem tem o link completo.</p>
     <div class="row">
       <button id="btnWebPrevia" type="button">Ver como o cliente vê</button>
-      <button class="primary" id="btnWebEnviar" type="button">Enviar arquivo</button>
+    </div>
+    <label>1. Publicar</label>
+    <div class="row"><button id="btnWebCopiar" type="button">Copiar página</button></div>
+    <p class="hint" id="webPublicar"></p>
+    <label>2. Mandar para o cliente</label>
+    <div class="row">
+      <button class="primary" id="btnWebZap" type="button">Enviar link no WhatsApp</button>
+      <button id="btnWebLink" type="button">Copiar link</button>
+    </div>
+    <p class="hint" id="webEnvio" role="status"></p>
+    <input type="text" id="webUrl" aria-label="Link completo deste relatório" readonly>
+    <p class="hint">Mande sempre o link completo. A chave que abre o relatório fica neste aparelho: publique e envie pelo mesmo aparelho.</p>
+    <details class="hint" style="margin-top:8px"><summary>Mandar como arquivo (sem capa no WhatsApp)</summary>
+    <div class="row">
+      <button id="btnWebEnviar" type="button">Enviar arquivo</button>
       <button id="btnWebBaixar" type="button">Baixar arquivo</button>
     </div>
     <p class="hint" id="webArquivo"></p>
-    <details class="hint" style="margin-top:8px"><summary>Publicar como link (fica público no GitHub)</summary>
-    <p class="hint">Use só se o cliente não conseguir abrir o arquivo. O repositório é público: qualquer pessoa que abrir o GitHub vê o relatório.</p>
-    <label for="webUrl">Endereço deste relatório</label>
-    <input type="text" id="webUrl" readonly>
-    <p class="hint" id="webPasta"></p>
-    <div class="row">
-      <button id="btnWebCopiar" type="button">Copiar HTML</button>
-      <button id="btnWebLink" type="button">Copiar link</button>
-    </div>
-    <p class="hint" id="webPublicar"></p>
     </details>
     <label for="webGtm">ID do Google Tag Manager (o mesmo para todos os clientes)</label>
     <input type="text" id="webGtm" placeholder="GTM-XXXXXXX" autocomplete="off" spellcheck="false">
@@ -312,7 +316,6 @@
   <div class="previa-barra">
     <b>Prévia do cliente</b>
     <button id="btnPreviaFechar" type="button">Fechar</button>
-    <button class="primary" id="btnPreviaEnviar" type="button">Enviar</button>
   </div>
   <iframe id="previaWeb" title="Relatório como o cliente vê" sandbox="allow-same-origin"></iframe>
 </dialog>
@@ -1656,6 +1659,91 @@ ${paginas}
 `;
 }
 
+// ---------- Link protegido ----------
+// O repositório é público. Por isso a página publicada leva só a capa (Open Graph) e o relatório
+// cifrado (AES-GCM). A chave vai depois do # no link: o navegador não manda essa parte ao servidor.
+const CHAVE_LINK = 'ntn_chave_';
+const chavesMemoria = {};
+const paraHex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const deHex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+// Uma chave por cliente e mês, guardada neste aparelho: republicar não quebra o link já enviado.
+function chaveDoLink(id) {
+  let k = chavesMemoria[id] || '';
+  try { k = k || localStorage.getItem(CHAVE_LINK + id) || ''; } catch (e) {}
+  if (!/^[0-9a-f]{32}$/.test(k)) k = paraHex(crypto.getRandomValues(new Uint8Array(16)));
+  chavesMemoria[id] = k;
+  try { localStorage.setItem(CHAVE_LINK + id, k); } catch (e) {}
+  return k;
+}
+const linkCompleto = e => e.url + '#' + chaveDoLink(e.id);
+// Impressão digital do conteúdo, para saber se o que está no ar é a versão atual.
+async function versaoWeb(e, html) {
+  return paraHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(chaveDoLink(e.id) + html))).slice(0, 16);
+}
+async function paginaProtegida(D, html) {
+  const e = enderecoWeb(D), iv = crypto.getRandomValues(new Uint8Array(12));
+  const chave = await crypto.subtle.importKey('raw', deHex(chaveDoLink(e.id)), 'AES-GCM', false, ['encrypt']);
+  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chave, new TextEncoder().encode(html)));
+  let bin = ''; for (let i = 0; i < cifrado.length; i += 8192) bin += String.fromCharCode(...cifrado.subarray(i, i + 8192));
+  const mes = MESES[+e.comp.slice(5) - 1], titulo = `Seu relatório de ${mes} está pronto`;
+  return `<!doctype html>
+<html lang="pt-BR" prefix="og: https://ogp.me/ns#">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="ntn-versao" content="${await versaoWeb(e, html)}">
+<title>Relatório mensal · ${esc(D.periodo)}</title>
+<meta property="og:title" content="NTN | ${titulo}">
+<meta property="og:description" content="Entenda os resultados do mês e as próximas ações.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NTN">
+<meta property="og:url" content="${e.url}">
+<meta property="og:image" content="${WEB.ogImage}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR">
+<style>body{margin:0;padding:48px 24px;font:18px/1.5 system-ui,sans-serif;color:#14171c;background:#fff}</style>
+</head>
+<body>
+<p id="aviso">Abrindo o seu relatório…</p>
+<noscript><p>Para ver o relatório, abra este link no navegador do celular.</p></noscript>
+<script type="text/plain" id="dados">
+${btoa(bin).replace(/(.{120})/g, '$1\n')}
+<\/script>
+<script>
+(async function(){
+var guarda='ntn_rel_${e.id}',k=location.hash.slice(1);
+if(/^[0-9a-f]{32}$/.test(k)){try{localStorage.setItem(guarda,k);}catch(x){}}
+else{try{k=localStorage.getItem(guarda)||'';}catch(x){k='';}}
+// Tira a chave do endereço antes de o Tag Manager carregar: o Analytics não recebe a chave.
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+try{
+if(!k)throw 0;
+var c=await crypto.subtle.importKey('raw',new Uint8Array(k.match(/../g).map(function(x){return parseInt(x,16);})),'AES-GCM',false,['decrypt']);
+var d=Uint8Array.from(atob(document.getElementById('dados').textContent.replace(/\\s/g,'')),function(x){return x.charCodeAt(0);});
+var t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array([${[...iv]}])},c,d));
+document.open();document.write(t);document.close();
+}catch(x){document.getElementById('aviso').textContent='Este link está incompleto. Peça para quem mandou enviar o link de novo.';}
+})();
+<\/script>
+</body>
+</html>
+`;
+}
+// Confere se a página no ar é a versão atual: 'ok', 'antiga', 'fora' (não publicada) ou 'erro' (sem conexão).
+async function situacaoDoLink() {
+  const e = enderecoWeb(modelo), v = await versaoWeb(e, gerarWeb());
+  try {
+    const resp = await fetch(e.url + '?v=' + Date.now(), { cache: 'no-store' });
+    if (resp.status === 404) return 'fora';
+    if (!resp.ok) return 'erro';
+    return (await resp.text()).includes(`name="ntn-versao" content="${v}"`) ? 'ok' : 'antiga';
+  } catch (err) { return 'erro'; }
+}
+
 function nomeArquivo(D) {
   const c = competenciaDe(D.periodo);
   if (!c) return 'Relatorio-NTN.html';
@@ -1667,15 +1755,15 @@ function gerarWeb(previa) { atualizar(); return htmlWeb(modelo, { gbp: $('fzGbp'
 function mostrarWeb() {
   if (!modelo) return;
   const e = enderecoWeb(modelo);
-  $('webUrl').value = e ? e.url : '';
-  $('webPasta').innerHTML = e ? `Pasta no repositório <b>gerador-relatorios</b>: <code>${e.pasta}</code> · arquivo <code>index.html</code>` : 'Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.';
+  $('webUrl').value = e ? linkCompleto(e) : '';
+  if (!e) $('webEnvio').textContent = 'Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.';
   const g = gtmAtual();
   if (document.activeElement !== $('webGtm')) $('webGtm').value = g;
   $('webAviso').textContent = !g ? 'Sem o ID do Tag Manager, o relatório sai sem GA4 e sem Clarity.' : /^GTM-[A-Z0-9]+$/.test(g) ? 'Monitoramento ligado: ' + g + '.' : 'Esse ID não parece do Tag Manager (começa com GTM-). O relatório sai sem monitoramento.';
   const repo = 'https://github.com/NatanGomesS1/gerador-relatorios';
-  $('webPublicar').innerHTML = e ? `Publicar: toque em <b>Copiar HTML</b>, abra <a href="${repo}/new/main?filename=${encodeURIComponent(e.pasta + 'index.html')}" target="_blank" rel="noopener">criar o arquivo no GitHub</a> (primeira vez do mês) ou <a href="${repo}/edit/main/${e.pasta}index.html" target="_blank" rel="noopener">trocar o que já existe</a>, cole e toque em <b>Commit changes</b>. O link fica no ar em 1 a 2 minutos.` : '';
+  $('webPublicar').innerHTML = e ? `Toque em <b>Copiar página</b>, abra <a href="${repo}/new/main?filename=${encodeURIComponent(e.pasta + 'index.html')}" target="_blank" rel="noopener">criar o arquivo no GitHub</a> (primeira vez do mês) ou <a href="${repo}/edit/main/${e.pasta}index.html" target="_blank" rel="noopener">trocar o que já existe</a>, cole e toque em <b>Commit changes</b>. O link fica no ar em 1 a 2 minutos.` : '';
   $('webArquivo').innerHTML = `Arquivo: <code>${esc(nomeArquivo(modelo))}</code>. O nome do cliente não vai no nome do arquivo, porque o Analytics registra o nome do arquivo.`;
-  $("btnWebPrevia").disabled = $("btnWebEnviar").disabled = $("btnWebBaixar").disabled = $("btnWebLink").disabled = $("btnWebCopiar").disabled = !e;
+  $("btnWebZap").disabled = $("btnWebPrevia").disabled = $("btnWebEnviar").disabled = $("btnWebBaixar").disabled = $("btnWebLink").disabled = $("btnWebCopiar").disabled = !e;
 }
 $('btnWebPrevia').onclick = () => {
   if (!modelo) return;
@@ -1683,7 +1771,6 @@ $('btnWebPrevia').onclick = () => {
   $('previa').showModal();
 };
 $('btnPreviaFechar').onclick = () => $('previa').close();
-$('btnPreviaEnviar').onclick = () => { $('previa').close(); $('btnWebEnviar').click(); };
 $('btnWebBaixar').onclick = () => {
   if (!modelo || faltaFizemos()) return;
   atualizar();
@@ -1721,13 +1808,29 @@ $('btnWebCopiar').onclick = async () => {
   atualizar();
   const b = $('btnWebCopiar'), original = b.textContent;
   let html = '', feito = false;
-  try { html = htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value); } catch (err) { $('webAviso').textContent = err.message; return; }
+  try { html = await paginaProtegida(modelo, gerarWeb()); } catch (err) { $('webAviso').textContent = err.message; return; }
   try { await navigator.clipboard.writeText(html); feito = true; } catch (err) {
     const t = document.createElement('textarea'); t.value = html; t.style.position = 'fixed'; t.style.opacity = '0';
     document.body.appendChild(t); t.select(); try { feito = document.execCommand('copy'); } catch (e2) {} t.remove();
   }
-  b.textContent = feito ? 'HTML copiado ✓' : 'Não copiou: use Baixar HTML';
+  b.textContent = feito ? 'Página copiada ✓' : 'Não copiou: tente de novo';
   setTimeout(() => { b.textContent = original; }, 2500);
+};
+$('btnWebZap').onclick = async () => {
+  if (!modelo || faltaFizemos()) return;
+  const aviso = $('webEnvio');
+  aviso.textContent = 'Conferindo se o relatório está no ar…';
+  let sit = 'erro';
+  try { sit = await situacaoDoLink(); } catch (err) {}
+  if (sit !== 'ok') {
+    aviso.textContent = sit === 'fora' ? 'Ainda não está no ar. Publique no passo 1 e espere 1 a 2 minutos.'
+      : sit === 'antiga' ? 'No ar está outra versão. Publique de novo no passo 1 (trocar o que já existe) e espere 1 a 2 minutos.'
+      : 'Não consegui conferir se está no ar. Veja a internet e tente de novo.';
+    return;
+  }
+  const e = enderecoWeb(modelo), mes = MESES[+e.comp.slice(5) - 1];
+  aviso.textContent = 'Está no ar. No WhatsApp, espere a capa aparecer em cima da mensagem antes de enviar.';
+  location.href = 'https://wa.me/?text=' + encodeURIComponent(`Oi! Seu relatório de ${mes} está pronto. É só tocar para abrir:\n${linkCompleto(e)}`);
 };
 $('btnWebLink').onclick = async () => {
   const b = $('btnWebLink'), t = $('webUrl').value, original = b.textContent;

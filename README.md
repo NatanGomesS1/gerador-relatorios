@@ -57,17 +57,18 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 
 **O que é:** o mesmo relatório do PDF, com os mesmos campos, contas, textos e páginas que aparecem ou somem conforme os dados. Só o visual muda: uma coluna, letra grande, sem zoom. As páginas da web são as mesmas que o PDF monta (`render`), com CSS próprio (`WEB_CSS`), e não viram imagem.
 
-**Como enviar (padrão, privado):** gere o relatório e toque em **Enviar arquivo**. No celular abre a tela de compartilhar: escolha o WhatsApp e o cliente. No computador o arquivo é baixado (`Relatorio-NTN-Outubro-2026.html`) para anexar no WhatsApp como documento. O relatório não fica publicado em lugar nenhum: só quem recebeu o arquivo vê.
-- O nome do cliente não vai no nome do arquivo nem no título da página, porque o Analytics registra os dois.
-- Monitoramento com arquivo aberto no aparelho: o arquivo chama o Tag Manager normalmente (testado: o `gtm.js` é pedido e os eventos entram no `dataLayer`). No GA4, a página aparece com o endereço do arquivo no aparelho (`file:///…/Relatorio-NTN-…html`), e o relatório é identificado pelo `relatorio_id`. Ainda não confirmado com um container real: no iPhone, a pré-visualização do WhatsApp pode abrir o arquivo sem rodar scripts (aí o relatório aparece, mas não conta visita). Conferir no GA4 → Tempo real ao abrir o primeiro arquivo enviado.
+**Como enviar (link protegido, com capa no WhatsApp):**
+1. Toque em **Copiar página**, abra o link **criar o arquivo no GitHub** (ou **trocar o que já existe**), cole e toque em **Commit changes**. Em 1 a 2 minutos fica no ar.
+2. Toque em **Enviar link no WhatsApp**. O gerador confere se a versão no ar é a atual e só então abre o WhatsApp. Espere a capa aparecer antes de enviar.
 
-**Publicar como link (opcional, fica público):** só se o cliente não conseguir abrir o arquivo. Fica em `https://natangomess1.github.io/gerador-relatorios/r/AAAA-MM/<código>/`.
-- `AAAA-MM` é o mês do relatório, tirado de `__PERIODO__`; `<código>` é calculado a partir do nome do cliente e do mês (`idRelatorio`). Refazer o relatório do mesmo cliente e mês gera o mesmo endereço.
-- Como publicar: abra "Publicar como link", toque em **Copiar HTML**, abra o link **criar o arquivo no GitHub** (ou **trocar o que já existe**), cole e toque em **Commit changes**. Em 1 ou 2 minutos o link abre.
+- Endereço: `https://natangomess1.github.io/gerador-relatorios/r/AAAA-MM/<código>/#<chave>`. `AAAA-MM` vem de `__PERIODO__`; `<código>` é calculado do nome do cliente e do mês (`idRelatorio`).
+- **Este repositório é público.** Por isso a página publicada leva só a capa e o relatório cifrado (AES-GCM, `paginaProtegida`). A chave fica depois do `#`: não vai para o GitHub nem para o servidor. Quem recebe o link completo abre; sem a chave aparece "Este link está incompleto". Quem repassar o link completo repassa o acesso.
+- A chave é uma por cliente e mês e fica no navegador onde o relatório foi gerado (`ntn_chave_<código>`). Republicar pelo mesmo aparelho mantém o link. Outro aparelho, ou dados do navegador apagados, gera outra chave: publique e mande o link de novo.
+- A página tira a chave do endereço antes de carregar o Tag Manager, então o Analytics e o Clarity não a recebem.
 
-> Atenção: este repositório é **público**. Tudo o que estiver em `r/` pode ser visto por qualquer pessoa no GitHub, mesmo com `noindex` na página, inclusive investimento e honorários.
+**Como arquivo (alternativa, sem capa):** em "Mandar como arquivo", **Enviar arquivo** ou **Baixar arquivo** (`Relatorio-NTN-Outubro-2026.html`). Nada é publicado. O nome do cliente não vai no nome do arquivo nem no título, porque o Analytics registra os dois. Ainda não confirmado se o GA4 registra o arquivo aberto pelo WhatsApp.
 
-**Prévia no WhatsApp (Open Graph):** título "NTN | Seu relatório mensal está disponível", descrição fixa e a imagem `og-relatorio.png` (1200 × 630), a mesma para todos os clientes, sem dado de cliente. O título da aba é "Relatório mensal · <mês>", sem o nome do cliente, porque o Analytics lê o título da página.
+**Capa no WhatsApp (Open Graph):** título "NTN | Seu relatório de <mês> está pronto", descrição fixa e a imagem `og-relatorio.png` (1200 × 630), a mesma para todos os clientes, sem dado de cliente. O título da aba é "Relatório mensal · <mês>".
 
 **Prévia:** o botão **Ver como o cliente vê** abre a versão web na tela do gerador, antes de enviar. A prévia sai sem GTM e sem eventos, para não contar como leitura do cliente.
 
