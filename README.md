@@ -57,19 +57,22 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 
 **O que é:** o mesmo relatório do PDF, com os mesmos campos, contas, textos e páginas que aparecem ou somem conforme os dados. Só o visual muda: uma coluna, letra grande, sem zoom. As páginas da web são as mesmas que o PDF monta (`render`), com CSS próprio (`WEB_CSS`), e não viram imagem.
 
-**Como enviar (padrão, privado):** gere o relatório e toque em **Enviar arquivo**. No celular abre a tela de compartilhar: escolha o WhatsApp e o cliente. No computador o arquivo é baixado (`Relatorio-NTN-Outubro-2026.html`) para anexar no WhatsApp como documento. O relatório não fica publicado em lugar nenhum: só quem recebeu o arquivo vê.
-- O nome do cliente não vai no nome do arquivo nem no título da página, porque o Analytics registra os dois.
-- Monitoramento com arquivo aberto no aparelho: o arquivo chama o Tag Manager normalmente (testado: o `gtm.js` é pedido e os eventos entram no `dataLayer`). No GA4, a página aparece com o endereço do arquivo no aparelho (`file:///…/Relatorio-NTN-…html`), e o relatório é identificado pelo `relatorio_id`. Ainda não confirmado com um container real: no iPhone, a pré-visualização do WhatsApp pode abrir o arquivo sem rodar scripts (aí o relatório aparece, mas não conta visita). Conferir no GA4 → Tempo real ao abrir o primeiro arquivo enviado.
+**Como enviar (link protegido, com capa no WhatsApp):**
+1. Toque em **Copiar página**, abra o link **criar o arquivo no GitHub** (ou **trocar o que já existe**), cole e toque em **Commit changes**. Em 1 a 2 minutos fica no ar.
+2. Toque em **Enviar link no WhatsApp**. O gerador confere se a versão no ar é a atual e só então abre o WhatsApp. Espere a capa aparecer antes de enviar.
 
-**Publicar como link (opcional, fica público):** só se o cliente não conseguir abrir o arquivo. Fica em `https://natangomess1.github.io/gerador-relatorios/r/AAAA-MM/<código>/`.
-- `AAAA-MM` é o mês do relatório, tirado de `__PERIODO__`; `<código>` é calculado a partir do nome do cliente e do mês (`idRelatorio`). Refazer o relatório do mesmo cliente e mês gera o mesmo endereço.
-- Como publicar: abra "Publicar como link", toque em **Copiar HTML**, abra o link **criar o arquivo no GitHub** (ou **trocar o que já existe**), cole e toque em **Commit changes**. Em 1 ou 2 minutos o link abre.
+- Endereço: `https://natangomess1.github.io/gerador-relatorios/r/AAAA-MM/<código>/#<chave>`. `AAAA-MM` vem de `__PERIODO__`; `<código>` é calculado do nome do cliente e do mês (`idRelatorio`).
+- **Este repositório é público.** Por isso a página publicada leva só a capa e o relatório cifrado (AES-GCM, `paginaProtegida`). A chave fica depois do `#`: não vai para o GitHub nem para o servidor. Quem recebe o link completo abre; sem a chave aparece "Este link está incompleto". Quem repassar o link completo repassa o acesso.
+- A chave é uma por cliente e mês e fica no navegador onde o relatório foi gerado (`ntn_chave_<código>`). Republicar pelo mesmo aparelho mantém o link. Outro aparelho, ou dados do navegador apagados, gera outra chave: publique e mande o link de novo.
+- A página tira a chave do endereço antes de carregar o Analytics, então o Analytics e o Clarity não a recebem.
 
-> Atenção: este repositório é **público**. Tudo o que estiver em `r/` pode ser visto por qualquer pessoa no GitHub, mesmo com `noindex` na página, inclusive investimento e honorários.
+**Como arquivo (alternativa, sem capa):** em "Mandar como arquivo", **Enviar arquivo** ou **Baixar arquivo** (`Relatorio-NTN-Outubro-2026.html`). Nada é publicado. O nome do cliente não vai no nome do arquivo nem no título, porque o Analytics registra os dois. Ainda não confirmado se o GA4 registra o arquivo aberto pelo WhatsApp.
 
-**Prévia no WhatsApp (Open Graph):** título "NTN | Seu relatório mensal está disponível", descrição fixa e a imagem `og-relatorio.png` (1200 × 630), a mesma para todos os clientes, sem dado de cliente. O título da aba é "Relatório mensal · <mês>", sem o nome do cliente, porque o Analytics lê o título da página.
+**Capa no WhatsApp (Open Graph):** título "NTN | Seu relatório de <mês> está pronto", descrição fixa e a imagem `og-relatorio.png` (1200 × 630), a mesma para todos os clientes, sem dado de cliente. O título da aba é "Relatório mensal · <mês>".
 
-**Monitoramento (GTM + GA4 + Clarity):** o ID do container vai no campo **ID do Google Tag Manager** da seção Versão web. É o mesmo para todos os clientes e fica guardado no aparelho (celular e computador guardam cada um o seu; cole uma vez em cada). Enquanto estiver vazio, o relatório sai sem GTM. O GA4 e o Clarity são ligados **dentro do GTM**, uma vez só, e passam a valer para todos os relatórios publicados com aquele ID. Os eventos vão para o `dataLayer` e só levam o código do relatório e o mês:
+**Prévia:** o botão **Ver como o cliente vê** abre a versão web na tela do gerador, antes de enviar. A prévia sai sem GA4 e sem Clarity, para não contar como leitura do cliente.
+
+**Monitoramento (GA4 e Clarity):** o relatório fala direto com o GA4 (`gtag.js`), sem Tag Manager. Os IDs ficam no `v2.html`, em `WEB.ga4` e `WEB.clarity`, e valem para todos os clientes e aparelhos. Vazio desliga. Os eventos só levam o código do relatório e o mês:
 
 | Evento | Quando | Parâmetros |
 |---|---|---|
@@ -79,20 +82,12 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 
 O tempo de engajamento do próprio GA4 (`user_engagement`) também é medido pela tag do Google.
 
-Para configurar no GTM (uma vez):
-1. Variáveis → Nova → **Variável da camada de dados** para cada nome: `relatorio_id`, `competencia`, `percentual_rolagem`, `segundos_engajados`.
-2. Acionador → **Evento personalizado**, nome `^relatorio_(visualizado|rolagem|tempo)$`, marcar "Usar correspondência de expressão regular".
-3. Tag → **Google Analytics: evento do GA4**, com o ID da propriedade, nome do evento `{{Event}}`, os 4 parâmetros acima ligados às variáveis e o acionador do passo 2.
-4. A tag do Google (página) continua como está. Se a "Medição otimizada" do GA4 tiver **Rolagens** ligada, desligue para não contar os 90% duas vezes.
-5. No GA4: Administrador → Definições personalizadas → criar dimensões de evento `relatorio_id` e `competencia`, e métricas ou dimensões para `percentual_rolagem` e `segundos_engajados`.
+No GA4 (uma vez):
+1. No fluxo de dados, deixe **Rolagens** desligada na Métrica otimizada, para não contar os 90% duas vezes.
+2. Em Administrador → Definições personalizadas, crie dimensões de evento `relatorio_id`, `competencia`, `percentual_rolagem` e `segundos_engajados`.
 
-Para ligar o **Clarity** (uma vez):
-1. Em clarity.microsoft.com, crie um projeto (ex.: "Relatórios NTN") e copie o **ID do projeto**.
-2. No Clarity, em Configurações → **Mascaramento**, escolha **Estrito**. Assim as gravações não guardam o texto da página (nome do cliente e números), só o movimento.
-3. No GTM: Tag → Nova → **Galeria de modelos da comunidade** → "Microsoft Clarity - Official" → cole o ID do projeto → acionador **All Pages** (Todas as páginas). Publique o container.
-4. Para separar por relatório no Clarity, crie uma tag **HTML personalizado** com `<script>window.clarity&&clarity('set','relatorio_id',{{relatorio_id}});</script>`, acionada pelo evento `relatorio_visualizado`.
+Clarity (uma vez): crie um projeto em clarity.microsoft.com, escolha Settings → Masking → **Strict** e coloque o ID do projeto em `WEB.clarity`. A página também pede para esconder todo o texto (`data-clarity-mask`). As gravações podem ser filtradas pela tag `relatorio_id`.
 
-**Consentimento:** o relatório não define consentimento. Valem as configurações do container (modo de consentimento, se estiver ativo).
+**Consentimento:** o relatório não define consentimento.
 
-**Validação:** abra o link publicado no **Tag Assistant** (tagassistant.google.com) e confira os 3 eventos. No GA4, vá em Administrador → **DebugView**, que recebe os eventos enquanto o Tag Assistant estiver conectado.
-
+**Validação:** abra o link publicado e confira os 3 eventos no GA4 → Relatórios → Tempo real.

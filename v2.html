@@ -68,6 +68,13 @@
     .acoes button { font-size: 13px; min-height: 46px; }
     .logo-box input[type=file] { max-width: 100%; }
   }
+  .previa { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #e9ebee; }
+  .previa[open] { display: flex; flex-direction: column; }
+  .previa::backdrop { background: #e9ebee; }
+  .previa-barra { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+  .previa-barra b { flex: 1; min-width: 0; font-size: 14px; }
+  .previa-barra button { min-height: 44px; }
+  .previa iframe { flex: 1; min-height: 0; width: 100%; max-width: 412px; margin: 0 auto; border: 0; background: #fff; }
   .preview-title { max-width: 720px; margin: 18px auto 0; padding: 0 16px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   #preview { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px 16px 40px; }
 
@@ -271,27 +278,29 @@
     </div>
 
     <div class="sec" id="sec-web">
-    <h2>Versão web (arquivo para o cliente)</h2>
-    <p class="hint">O mesmo relatório do PDF, numa página feita para o celular. Sai como um arquivo que você manda só para o cliente, pelo WhatsApp: não fica publicado em lugar nenhum. Abre no celular e no computador, sem zoom.</p>
+    <h2>Versão web (link para o cliente)</h2>
+    <p class="hint">O mesmo relatório do PDF, numa página feita para o celular. No WhatsApp o link aparece com capa e título. O conteúdo vai embaralhado para o GitHub: só abre para quem tem o link completo.</p>
     <div class="row">
-      <button class="primary" id="btnWebEnviar" type="button">Enviar arquivo</button>
+      <button id="btnWebPrevia" type="button">Ver como o cliente vê</button>
+    </div>
+    <label>1. Publicar</label>
+    <div class="row"><button id="btnWebCopiar" type="button">Copiar página</button></div>
+    <p class="hint" id="webPublicar"></p>
+    <label>2. Mandar para o cliente</label>
+    <div class="row">
+      <button class="primary" id="btnWebZap" type="button">Enviar link no WhatsApp</button>
+      <button id="btnWebLink" type="button">Copiar link</button>
+    </div>
+    <p class="hint" id="webEnvio" role="status"></p>
+    <input type="text" id="webUrl" aria-label="Link completo deste relatório" readonly>
+    <p class="hint">Mande sempre o link completo. A chave que abre o relatório fica neste aparelho: publique e envie pelo mesmo aparelho.</p>
+    <details class="hint" style="margin-top:8px"><summary>Mandar como arquivo (sem capa no WhatsApp)</summary>
+    <div class="row">
+      <button id="btnWebEnviar" type="button">Enviar arquivo</button>
       <button id="btnWebBaixar" type="button">Baixar arquivo</button>
     </div>
     <p class="hint" id="webArquivo"></p>
-    <details class="hint" style="margin-top:8px"><summary>Publicar como link (fica público no GitHub)</summary>
-    <p class="hint">Use só se o cliente não conseguir abrir o arquivo. O repositório é público: qualquer pessoa que abrir o GitHub vê o relatório.</p>
-    <label for="webUrl">Endereço deste relatório</label>
-    <input type="text" id="webUrl" readonly>
-    <p class="hint" id="webPasta"></p>
-    <div class="row">
-      <button id="btnWebCopiar" type="button">Copiar HTML</button>
-      <button id="btnWebLink" type="button">Copiar link</button>
-    </div>
-    <p class="hint" id="webPublicar"></p>
     </details>
-    <label for="webGtm">ID do Google Tag Manager (o mesmo para todos os clientes)</label>
-    <input type="text" id="webGtm" placeholder="GTM-XXXXXXX" autocomplete="off" spellcheck="false">
-    <p class="hint">Cole uma vez só: fica guardado neste aparelho. O GA4 e o Clarity são ligados dentro do Tag Manager, não aqui (veja o README).</p>
     <p class="hint" id="webAviso"></p>
     </div>
   </div>
@@ -299,6 +308,14 @@
 
 <div class="preview-title sec" id="previewTitle" hidden>Pré-visualização</div>
 <div id="preview"></div>
+
+<dialog class="previa" id="previa" aria-label="Prévia da versão web">
+  <div class="previa-barra">
+    <b>Prévia do cliente</b>
+    <button id="btnPreviaFechar" type="button">Fechar</button>
+  </div>
+  <iframe id="previaWeb" title="Relatório como o cliente vê" sandbox="allow-same-origin"></iframe>
+</dialog>
 
 <div class="acoes" id="acoes" hidden>
   <div>
@@ -1430,16 +1447,14 @@ $('avaliacoes').onchange = () => {
    Usa as mesmas páginas do PDF (render), com os mesmos textos, contas e regras.
    Só o visual muda: CSS próprio para o celular, sem zoom.
    ============================================================ */
-const CHAVE_GTM = 'ntn_gtm';
-function gtmAtual() { let v = ''; try { v = localStorage.getItem(CHAVE_GTM) || ''; } catch (e) {} return (v || WEB.gtm || '').trim().toUpperCase(); }
 const WEB = {
   // Endereço público onde os relatórios ficam (GitHub Pages deste repositório).
   base: 'https://natangomess1.github.io/gerador-relatorios/r/',
   // Imagem da prévia do link no WhatsApp (a mesma para todos os clientes, sem dado de cliente).
   ogImage: 'https://natangomess1.github.io/gerador-relatorios/og-relatorio.png',
-  // Container do Google Tag Manager, o mesmo para todos os relatórios (ex.: 'GTM-ABC1234').
-  // Vazio: o relatório sai sem GTM, mas os eventos continuam no dataLayer.
-  gtm: ''
+  // Monitoramento, o mesmo para todos os relatórios. Vazio = desligado.
+  ga4: 'G-YBNVKX7V1H',   // ID da métrica (GA4)
+  clarity: ''            // ID do projeto no Microsoft Clarity
 };
 
 // "Outubro/2026" → "2026-10"
@@ -1575,12 +1590,12 @@ tr.sec td{color:var(--blue);font-weight:700;font-size:13px;letter-spacing:.045em
 
 // Monitoramento (vai dentro do relatório): visualização, rolagem 25/50/75/90 e tempo com a página visível.
 // Só manda o código do relatório e o mês. Nada de nome, telefone, e-mail ou token.
-// Não define consentimento: vale o que estiver configurado no container do GTM.
+// Envia direto para o GA4 (gtag.js), sem Tag Manager. Não define consentimento.
 function scriptMonitoramento(id, comp) {
   return `(function(){
 var w=window,d=document;if(w.__ntnRelatorio)return;w.__ntnRelatorio=1;
-var dl=w.dataLayer=w.dataLayer||[],base={relatorio_id:${JSON.stringify(id)},competencia:${JSON.stringify(comp)}};
-function ev(nome,extra){var o={event:nome,relatorio_id:base.relatorio_id,competencia:base.competencia};for(var k in extra)o[k]=extra[k];dl.push(o);}
+var base={relatorio_id:${JSON.stringify(id)},competencia:${JSON.stringify(comp)}};
+function ev(nome,extra){if(!w.gtag)return;var o={relatorio_id:base.relatorio_id,competencia:base.competencia};for(var k in extra)o[k]=extra[k];w.gtag('event',nome,o);}
 ev('relatorio_visualizado',{});
 var marcos=[25,50,75,90],feitos={},agendado=false;
 function rolagem(){agendado=false;var h=d.documentElement,total=Math.max(h.scrollHeight,d.body.scrollHeight);if(!total)return;
@@ -1596,13 +1611,14 @@ if(j>=tempos.length)clearInterval(t);},1000);
 })();`;
 }
 
-function htmlWeb(D, fizemos, passos) {
+// previa: sai sem GA4 e sem Clarity, para as suas aberturas não contarem como leitura do cliente.
+function htmlWeb(D, fizemos, passos, previa) {
   const e = enderecoWeb(D);
   if (!e) throw new Error('Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.');
   const paginas = limparEstilos(render(D, fizemos, passos));
-  const gtm = /^GTM-[A-Z0-9]+$/.test(gtmAtual()) ? gtmAtual() : '';
-  const gtmHead = gtm ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');<\/script>` : '';
-  const gtmBody = gtm ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${gtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>` : '';
+  const ga4 = !previa && WEB.ga4 ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${WEB.ga4}"><\/script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${WEB.ga4}');<\/script>` : '';
+  const clarity = !previa && WEB.clarity ? `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${WEB.clarity}");clarity('set','relatorio_id','${e.id}');<\/script>` : '';
   // Título sem o nome do cliente: o Analytics lê o título da página.
   return `<!doctype html>
 <html lang="pt-BR">
@@ -1625,17 +1641,102 @@ function htmlWeb(D, fizemos, passos) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
 <style>${WEB_CSS}</style>
-<script>${scriptMonitoramento(e.id, e.comp)}<\/script>
-${gtmHead}
+${ga4}
+${clarity}
+${previa ? '' : `<script>${scriptMonitoramento(e.id, e.comp)}<\/script>`}
 </head>
-<body>
-${gtmBody}
+<body data-clarity-mask="true">
 <main class="report" aria-label="Relatório mensal ${esc(D.periodo)}">
 ${paginas}
 </main>
 </body>
 </html>
 `;
+}
+
+// ---------- Link protegido ----------
+// O repositório é público. Por isso a página publicada leva só a capa (Open Graph) e o relatório
+// cifrado (AES-GCM). A chave vai depois do # no link: o navegador não manda essa parte ao servidor.
+const CHAVE_LINK = 'ntn_chave_';
+const chavesMemoria = {};
+const paraHex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const deHex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+// Uma chave por cliente e mês, guardada neste aparelho: republicar não quebra o link já enviado.
+function chaveDoLink(id) {
+  let k = chavesMemoria[id] || '';
+  try { k = k || localStorage.getItem(CHAVE_LINK + id) || ''; } catch (e) {}
+  if (!/^[0-9a-f]{32}$/.test(k)) k = paraHex(crypto.getRandomValues(new Uint8Array(16)));
+  chavesMemoria[id] = k;
+  try { localStorage.setItem(CHAVE_LINK + id, k); } catch (e) {}
+  return k;
+}
+const linkCompleto = e => e.url + '#' + chaveDoLink(e.id);
+// Impressão digital do conteúdo, para saber se o que está no ar é a versão atual.
+async function versaoWeb(e, html) {
+  return paraHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(chaveDoLink(e.id) + html))).slice(0, 16);
+}
+async function paginaProtegida(D, html) {
+  const e = enderecoWeb(D), iv = crypto.getRandomValues(new Uint8Array(12));
+  const chave = await crypto.subtle.importKey('raw', deHex(chaveDoLink(e.id)), 'AES-GCM', false, ['encrypt']);
+  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chave, new TextEncoder().encode(html)));
+  let bin = ''; for (let i = 0; i < cifrado.length; i += 8192) bin += String.fromCharCode(...cifrado.subarray(i, i + 8192));
+  const mes = MESES[+e.comp.slice(5) - 1], titulo = `Seu relatório de ${mes} está pronto`;
+  return `<!doctype html>
+<html lang="pt-BR" prefix="og: https://ogp.me/ns#">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="ntn-versao" content="${await versaoWeb(e, html)}">
+<title>Relatório mensal · ${esc(D.periodo)}</title>
+<meta property="og:title" content="NTN | ${titulo}">
+<meta property="og:description" content="Entenda os resultados do mês e as próximas ações.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NTN">
+<meta property="og:url" content="${e.url}">
+<meta property="og:image" content="${WEB.ogImage}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR">
+<style>body{margin:0;padding:48px 24px;font:18px/1.5 system-ui,sans-serif;color:#14171c;background:#fff}</style>
+</head>
+<body>
+<p id="aviso">Abrindo o seu relatório…</p>
+<noscript><p>Para ver o relatório, abra este link no navegador do celular.</p></noscript>
+<script type="text/plain" id="dados">
+${btoa(bin).replace(/(.{120})/g, '$1\n')}
+<\/script>
+<script>
+(async function(){
+var guarda='ntn_rel_${e.id}',k=location.hash.slice(1);
+if(/^[0-9a-f]{32}$/.test(k)){try{localStorage.setItem(guarda,k);}catch(x){}}
+else{try{k=localStorage.getItem(guarda)||'';}catch(x){k='';}}
+// Tira a chave do endereço antes de o Analytics carregar, para ele não receber a chave.
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+try{
+if(!k)throw 0;
+var c=await crypto.subtle.importKey('raw',new Uint8Array(k.match(/../g).map(function(x){return parseInt(x,16);})),'AES-GCM',false,['decrypt']);
+var d=Uint8Array.from(atob(document.getElementById('dados').textContent.replace(/\\s/g,'')),function(x){return x.charCodeAt(0);});
+var t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array([${[...iv]}])},c,d));
+document.open();document.write(t);document.close();
+}catch(x){document.getElementById('aviso').textContent='Este link está incompleto. Peça para quem mandou enviar o link de novo.';}
+})();
+<\/script>
+</body>
+</html>
+`;
+}
+// Confere se a página no ar é a versão atual: 'ok', 'antiga', 'fora' (não publicada) ou 'erro' (sem conexão).
+async function situacaoDoLink() {
+  const e = enderecoWeb(modelo), v = await versaoWeb(e, gerarWeb());
+  try {
+    const resp = await fetch(e.url + '?v=' + Date.now(), { cache: 'no-store' });
+    if (resp.status === 404) return 'fora';
+    if (!resp.ok) return 'erro';
+    return (await resp.text()).includes(`name="ntn-versao" content="${v}"`) ? 'ok' : 'antiga';
+  } catch (err) { return 'erro'; }
 }
 
 function nomeArquivo(D) {
@@ -1645,20 +1746,24 @@ function nomeArquivo(D) {
   const meses = ['Janeiro', 'Fevereiro', 'Marco', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   return 'Relatorio-NTN-' + meses[+m - 1] + '-' + a + '.html';
 }
-function gerarWeb() { atualizar(); return htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value); }
+function gerarWeb(previa) { atualizar(); return htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value, previa); }
 function mostrarWeb() {
   if (!modelo) return;
   const e = enderecoWeb(modelo);
-  $('webUrl').value = e ? e.url : '';
-  $('webPasta').innerHTML = e ? `Pasta no repositório <b>gerador-relatorios</b>: <code>${e.pasta}</code> · arquivo <code>index.html</code>` : 'Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.';
-  const g = gtmAtual();
-  if (document.activeElement !== $('webGtm')) $('webGtm').value = g;
-  $('webAviso').textContent = !g ? 'Sem o ID do Tag Manager, o relatório sai sem GA4 e sem Clarity.' : /^GTM-[A-Z0-9]+$/.test(g) ? 'Monitoramento ligado: ' + g + '.' : 'Esse ID não parece do Tag Manager (começa com GTM-). O relatório sai sem monitoramento.';
+  $('webUrl').value = e ? linkCompleto(e) : '';
+  if (!e) $('webEnvio').textContent = 'Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.';
+  $('webAviso').textContent = WEB.ga4 ? `Leitura medida no GA4 (${WEB.ga4})${WEB.clarity ? ' e no Clarity' : ''}.` : 'Sem o ID do GA4, a leitura não é medida.';
   const repo = 'https://github.com/NatanGomesS1/gerador-relatorios';
-  $('webPublicar').innerHTML = e ? `Publicar: toque em <b>Copiar HTML</b>, abra <a href="${repo}/new/main?filename=${encodeURIComponent(e.pasta + 'index.html')}" target="_blank" rel="noopener">criar o arquivo no GitHub</a> (primeira vez do mês) ou <a href="${repo}/edit/main/${e.pasta}index.html" target="_blank" rel="noopener">trocar o que já existe</a>, cole e toque em <b>Commit changes</b>. O link fica no ar em 1 a 2 minutos.` : '';
+  $('webPublicar').innerHTML = e ? `Toque em <b>Copiar página</b>, abra <a href="${repo}/new/main?filename=${encodeURIComponent(e.pasta + 'index.html')}" target="_blank" rel="noopener">criar o arquivo no GitHub</a> (primeira vez do mês) ou <a href="${repo}/edit/main/${e.pasta}index.html" target="_blank" rel="noopener">trocar o que já existe</a>, cole e toque em <b>Commit changes</b>. O link fica no ar em 1 a 2 minutos.` : '';
   $('webArquivo').innerHTML = `Arquivo: <code>${esc(nomeArquivo(modelo))}</code>. O nome do cliente não vai no nome do arquivo, porque o Analytics registra o nome do arquivo.`;
-  $("btnWebEnviar").disabled = $("btnWebBaixar").disabled = $("btnWebLink").disabled = $("btnWebCopiar").disabled = !e;
+  $("btnWebZap").disabled = $("btnWebPrevia").disabled = $("btnWebEnviar").disabled = $("btnWebBaixar").disabled = $("btnWebLink").disabled = $("btnWebCopiar").disabled = !e;
 }
+$('btnWebPrevia').onclick = () => {
+  if (!modelo) return;
+  try { $('previaWeb').srcdoc = gerarWeb(true); } catch (err) { $('webAviso').textContent = err.message; return; }
+  $('previa').showModal();
+};
+$('btnPreviaFechar').onclick = () => $('previa').close();
 $('btnWebBaixar').onclick = () => {
   if (!modelo || faltaFizemos()) return;
   atualizar();
@@ -1673,11 +1778,6 @@ $('btnWebBaixar').onclick = () => {
     $('webAviso').textContent = err.message;
   }
 };
-$('webGtm').addEventListener('input', () => {
-  const v = $('webGtm').value.trim().toUpperCase();
-  try { v ? localStorage.setItem(CHAVE_GTM, v) : localStorage.removeItem(CHAVE_GTM); } catch (e) {}
-  mostrarWeb();
-});
 $('btnWebEnviar').onclick = async () => {
   if (!modelo || faltaFizemos()) return;
   let html = '';
@@ -1696,13 +1796,29 @@ $('btnWebCopiar').onclick = async () => {
   atualizar();
   const b = $('btnWebCopiar'), original = b.textContent;
   let html = '', feito = false;
-  try { html = htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value); } catch (err) { $('webAviso').textContent = err.message; return; }
+  try { html = await paginaProtegida(modelo, gerarWeb()); } catch (err) { $('webAviso').textContent = err.message; return; }
   try { await navigator.clipboard.writeText(html); feito = true; } catch (err) {
     const t = document.createElement('textarea'); t.value = html; t.style.position = 'fixed'; t.style.opacity = '0';
     document.body.appendChild(t); t.select(); try { feito = document.execCommand('copy'); } catch (e2) {} t.remove();
   }
-  b.textContent = feito ? 'HTML copiado ✓' : 'Não copiou: use Baixar HTML';
+  b.textContent = feito ? 'Página copiada ✓' : 'Não copiou: tente de novo';
   setTimeout(() => { b.textContent = original; }, 2500);
+};
+$('btnWebZap').onclick = async () => {
+  if (!modelo || faltaFizemos()) return;
+  const aviso = $('webEnvio');
+  aviso.textContent = 'Conferindo se o relatório está no ar…';
+  let sit = 'erro';
+  try { sit = await situacaoDoLink(); } catch (err) {}
+  if (sit !== 'ok') {
+    aviso.textContent = sit === 'fora' ? 'Ainda não está no ar. Publique no passo 1 e espere 1 a 2 minutos.'
+      : sit === 'antiga' ? 'No ar está outra versão. Publique de novo no passo 1 (trocar o que já existe) e espere 1 a 2 minutos.'
+      : 'Não consegui conferir se está no ar. Veja a internet e tente de novo.';
+    return;
+  }
+  const e = enderecoWeb(modelo), mes = MESES[+e.comp.slice(5) - 1];
+  aviso.textContent = 'Está no ar. No WhatsApp, espere a capa aparecer em cima da mensagem antes de enviar.';
+  location.href = 'https://wa.me/?text=' + encodeURIComponent(`Oi! Seu relatório de ${mes} está pronto. É só tocar para abrir:\n${linkCompleto(e)}`);
 };
 $('btnWebLink').onclick = async () => {
   const b = $('btnWebLink'), t = $('webUrl').value, original = b.textContent;
