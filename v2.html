@@ -303,7 +303,7 @@
     </details>
     <label for="webGtm">ID do Google Tag Manager (o mesmo para todos os clientes)</label>
     <input type="text" id="webGtm" placeholder="GTM-XXXXXXX" autocomplete="off" spellcheck="false">
-    <p class="hint">Cole uma vez só: fica guardado neste aparelho. O GA4 e o Clarity são ligados dentro do Tag Manager, não aqui (veja o README).</p>
+    <p class="hint">Já vem preenchido. Só mude se trocar de container. O GA4 e o Clarity são ligados dentro do Tag Manager, não aqui (veja o README).</p>
     <p class="hint" id="webAviso"></p>
     </div>
   </div>
@@ -1458,8 +1458,8 @@ const WEB = {
   // Imagem da prévia do link no WhatsApp (a mesma para todos os clientes, sem dado de cliente).
   ogImage: 'https://natangomess1.github.io/gerador-relatorios/og-relatorio.png',
   // Container do Google Tag Manager, o mesmo para todos os relatórios (ex.: 'GTM-ABC1234').
-  // Vazio: o relatório sai sem GTM, mas os eventos continuam no dataLayer.
-  gtm: ''
+  // O campo da tela, quando preenchido, vale no lugar deste.
+  gtm: 'GTM-PKRJ58VW'
 };
 
 // "Outubro/2026" → "2026-10"
