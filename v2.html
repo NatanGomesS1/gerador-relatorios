@@ -301,9 +301,6 @@
     </div>
     <p class="hint" id="webArquivo"></p>
     </details>
-    <label for="webGtm">ID do Google Tag Manager (o mesmo para todos os clientes)</label>
-    <input type="text" id="webGtm" placeholder="GTM-XXXXXXX" autocomplete="off" spellcheck="false">
-    <p class="hint">Já vem preenchido. Só mude se trocar de container. O GA4 e o Clarity são ligados dentro do Tag Manager, não aqui (veja o README).</p>
     <p class="hint" id="webAviso"></p>
     </div>
   </div>
@@ -1450,16 +1447,14 @@ $('avaliacoes').onchange = () => {
    Usa as mesmas páginas do PDF (render), com os mesmos textos, contas e regras.
    Só o visual muda: CSS próprio para o celular, sem zoom.
    ============================================================ */
-const CHAVE_GTM = 'ntn_gtm';
-function gtmAtual() { let v = ''; try { v = localStorage.getItem(CHAVE_GTM) || ''; } catch (e) {} return (v || WEB.gtm || '').trim().toUpperCase(); }
 const WEB = {
   // Endereço público onde os relatórios ficam (GitHub Pages deste repositório).
   base: 'https://natangomess1.github.io/gerador-relatorios/r/',
   // Imagem da prévia do link no WhatsApp (a mesma para todos os clientes, sem dado de cliente).
   ogImage: 'https://natangomess1.github.io/gerador-relatorios/og-relatorio.png',
-  // Container do Google Tag Manager, o mesmo para todos os relatórios (ex.: 'GTM-ABC1234').
-  // O campo da tela, quando preenchido, vale no lugar deste.
-  gtm: 'GTM-TJ9XB3NP'
+  // Monitoramento, o mesmo para todos os relatórios. Vazio = desligado.
+  ga4: 'G-YBNVKX7V1H',   // ID da métrica (GA4)
+  clarity: ''            // ID do projeto no Microsoft Clarity
 };
 
 // "Outubro/2026" → "2026-10"
@@ -1595,12 +1590,12 @@ tr.sec td{color:var(--blue);font-weight:700;font-size:13px;letter-spacing:.045em
 
 // Monitoramento (vai dentro do relatório): visualização, rolagem 25/50/75/90 e tempo com a página visível.
 // Só manda o código do relatório e o mês. Nada de nome, telefone, e-mail ou token.
-// Não define consentimento: vale o que estiver configurado no container do GTM.
+// Envia direto para o GA4 (gtag.js), sem Tag Manager. Não define consentimento.
 function scriptMonitoramento(id, comp) {
   return `(function(){
 var w=window,d=document;if(w.__ntnRelatorio)return;w.__ntnRelatorio=1;
-var dl=w.dataLayer=w.dataLayer||[],base={relatorio_id:${JSON.stringify(id)},competencia:${JSON.stringify(comp)}};
-function ev(nome,extra){var o={event:nome,relatorio_id:base.relatorio_id,competencia:base.competencia};for(var k in extra)o[k]=extra[k];dl.push(o);}
+var base={relatorio_id:${JSON.stringify(id)},competencia:${JSON.stringify(comp)}};
+function ev(nome,extra){if(!w.gtag)return;var o={relatorio_id:base.relatorio_id,competencia:base.competencia};for(var k in extra)o[k]=extra[k];w.gtag('event',nome,o);}
 ev('relatorio_visualizado',{});
 var marcos=[25,50,75,90],feitos={},agendado=false;
 function rolagem(){agendado=false;var h=d.documentElement,total=Math.max(h.scrollHeight,d.body.scrollHeight);if(!total)return;
@@ -1616,14 +1611,14 @@ if(j>=tempos.length)clearInterval(t);},1000);
 })();`;
 }
 
-// previa: sai sem monitoramento, para as suas aberturas não contarem como leitura do cliente.
+// previa: sai sem GA4 e sem Clarity, para as suas aberturas não contarem como leitura do cliente.
 function htmlWeb(D, fizemos, passos, previa) {
   const e = enderecoWeb(D);
   if (!e) throw new Error('Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.');
   const paginas = limparEstilos(render(D, fizemos, passos));
-  const gtm = !previa && /^GTM-[A-Z0-9]+$/.test(gtmAtual()) ? gtmAtual() : '';
-  const gtmHead = gtm ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');<\/script>` : '';
-  const gtmBody = gtm ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${gtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>` : '';
+  const ga4 = !previa && WEB.ga4 ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${WEB.ga4}"><\/script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${WEB.ga4}');<\/script>` : '';
+  const clarity = !previa && WEB.clarity ? `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${WEB.clarity}");clarity('set','relatorio_id','${e.id}');<\/script>` : '';
   // Título sem o nome do cliente: o Analytics lê o título da página.
   return `<!doctype html>
 <html lang="pt-BR">
@@ -1646,11 +1641,11 @@ function htmlWeb(D, fizemos, passos, previa) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
 <style>${WEB_CSS}</style>
+${ga4}
+${clarity}
 ${previa ? '' : `<script>${scriptMonitoramento(e.id, e.comp)}<\/script>`}
-${gtmHead}
 </head>
-<body>
-${gtmBody}
+<body data-clarity-mask="true">
 <main class="report" aria-label="Relatório mensal ${esc(D.periodo)}">
 ${paginas}
 </main>
@@ -1718,7 +1713,7 @@ ${btoa(bin).replace(/(.{120})/g, '$1\n')}
 var guarda='ntn_rel_${e.id}',k=location.hash.slice(1);
 if(/^[0-9a-f]{32}$/.test(k)){try{localStorage.setItem(guarda,k);}catch(x){}}
 else{try{k=localStorage.getItem(guarda)||'';}catch(x){k='';}}
-// Tira a chave do endereço antes de o Tag Manager carregar: o Analytics não recebe a chave.
+// Tira a chave do endereço antes de o Analytics carregar, para ele não receber a chave.
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 try{
 if(!k)throw 0;
@@ -1757,9 +1752,7 @@ function mostrarWeb() {
   const e = enderecoWeb(modelo);
   $('webUrl').value = e ? linkCompleto(e) : '';
   if (!e) $('webEnvio').textContent = 'Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.';
-  const g = gtmAtual();
-  if (document.activeElement !== $('webGtm')) $('webGtm').value = g;
-  $('webAviso').textContent = !g ? 'Sem o ID do Tag Manager, o relatório sai sem GA4 e sem Clarity.' : /^GTM-[A-Z0-9]+$/.test(g) ? 'Monitoramento ligado: ' + g + '.' : 'Esse ID não parece do Tag Manager (começa com GTM-). O relatório sai sem monitoramento.';
+  $('webAviso').textContent = WEB.ga4 ? `Leitura medida no GA4 (${WEB.ga4})${WEB.clarity ? ' e no Clarity' : ''}.` : 'Sem o ID do GA4, a leitura não é medida.';
   const repo = 'https://github.com/NatanGomesS1/gerador-relatorios';
   $('webPublicar').innerHTML = e ? `Toque em <b>Copiar página</b>, abra <a href="${repo}/new/main?filename=${encodeURIComponent(e.pasta + 'index.html')}" target="_blank" rel="noopener">criar o arquivo no GitHub</a> (primeira vez do mês) ou <a href="${repo}/edit/main/${e.pasta}index.html" target="_blank" rel="noopener">trocar o que já existe</a>, cole e toque em <b>Commit changes</b>. O link fica no ar em 1 a 2 minutos.` : '';
   $('webArquivo').innerHTML = `Arquivo: <code>${esc(nomeArquivo(modelo))}</code>. O nome do cliente não vai no nome do arquivo, porque o Analytics registra o nome do arquivo.`;
@@ -1785,11 +1778,6 @@ $('btnWebBaixar').onclick = () => {
     $('webAviso').textContent = err.message;
   }
 };
-$('webGtm').addEventListener('input', () => {
-  const v = $('webGtm').value.trim().toUpperCase();
-  try { v ? localStorage.setItem(CHAVE_GTM, v) : localStorage.removeItem(CHAVE_GTM); } catch (e) {}
-  mostrarWeb();
-});
 $('btnWebEnviar').onclick = async () => {
   if (!modelo || faltaFizemos()) return;
   let html = '';
