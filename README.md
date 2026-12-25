@@ -69,6 +69,8 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 
 **Prévia no WhatsApp (Open Graph):** título "NTN | Seu relatório mensal está disponível", descrição fixa e a imagem `og-relatorio.png` (1200 × 630), a mesma para todos os clientes, sem dado de cliente. O título da aba é "Relatório mensal · <mês>", sem o nome do cliente, porque o Analytics lê o título da página.
 
+**Prévia:** o botão **Ver como o cliente vê** abre a versão web na tela do gerador, antes de enviar. A prévia sai sem GTM e sem eventos, para não contar como leitura do cliente.
+
 **Monitoramento (GTM + GA4 + Clarity):** o ID do container vai no campo **ID do Google Tag Manager** da seção Versão web. É o mesmo para todos os clientes e fica guardado no aparelho (celular e computador guardam cada um o seu; cole uma vez em cada). Enquanto estiver vazio, o relatório sai sem GTM. O GA4 e o Clarity são ligados **dentro do GTM**, uma vez só, e passam a valer para todos os relatórios publicados com aquele ID. Os eventos vão para o `dataLayer` e só levam o código do relatório e o mês:
 
 | Evento | Quando | Parâmetros |

@@ -68,6 +68,13 @@
     .acoes button { font-size: 13px; min-height: 46px; }
     .logo-box input[type=file] { max-width: 100%; }
   }
+  .previa { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #e9ebee; }
+  .previa[open] { display: flex; flex-direction: column; }
+  .previa::backdrop { background: #e9ebee; }
+  .previa-barra { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+  .previa-barra b { flex: 1; min-width: 0; font-size: 14px; }
+  .previa-barra button { min-height: 44px; }
+  .previa iframe { flex: 1; min-height: 0; width: 100%; max-width: 412px; margin: 0 auto; border: 0; background: #fff; }
   .preview-title { max-width: 720px; margin: 18px auto 0; padding: 0 16px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   #preview { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px 16px 40px; }
 
@@ -274,6 +281,7 @@
     <h2>Versão web (arquivo para o cliente)</h2>
     <p class="hint">O mesmo relatório do PDF, numa página feita para o celular. Sai como um arquivo que você manda só para o cliente, pelo WhatsApp: não fica publicado em lugar nenhum. Abre no celular e no computador, sem zoom.</p>
     <div class="row">
+      <button id="btnWebPrevia" type="button">Ver como o cliente vê</button>
       <button class="primary" id="btnWebEnviar" type="button">Enviar arquivo</button>
       <button id="btnWebBaixar" type="button">Baixar arquivo</button>
     </div>
@@ -299,6 +307,15 @@
 
 <div class="preview-title sec" id="previewTitle" hidden>Pré-visualização</div>
 <div id="preview"></div>
+
+<dialog class="previa" id="previa" aria-label="Prévia da versão web">
+  <div class="previa-barra">
+    <b>Prévia do cliente</b>
+    <button id="btnPreviaFechar" type="button">Fechar</button>
+    <button class="primary" id="btnPreviaEnviar" type="button">Enviar</button>
+  </div>
+  <iframe id="previaWeb" title="Relatório como o cliente vê" sandbox="allow-same-origin"></iframe>
+</dialog>
 
 <div class="acoes" id="acoes" hidden>
   <div>
@@ -1596,11 +1613,12 @@ if(j>=tempos.length)clearInterval(t);},1000);
 })();`;
 }
 
-function htmlWeb(D, fizemos, passos) {
+// previa: sai sem monitoramento, para as suas aberturas não contarem como leitura do cliente.
+function htmlWeb(D, fizemos, passos, previa) {
   const e = enderecoWeb(D);
   if (!e) throw new Error('Não entendi o mês do relatório (__PERIODO__). Use o formato Outubro/2026.');
   const paginas = limparEstilos(render(D, fizemos, passos));
-  const gtm = /^GTM-[A-Z0-9]+$/.test(gtmAtual()) ? gtmAtual() : '';
+  const gtm = !previa && /^GTM-[A-Z0-9]+$/.test(gtmAtual()) ? gtmAtual() : '';
   const gtmHead = gtm ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');<\/script>` : '';
   const gtmBody = gtm ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${gtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>` : '';
   // Título sem o nome do cliente: o Analytics lê o título da página.
@@ -1625,7 +1643,7 @@ function htmlWeb(D, fizemos, passos) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
 <style>${WEB_CSS}</style>
-<script>${scriptMonitoramento(e.id, e.comp)}<\/script>
+${previa ? '' : `<script>${scriptMonitoramento(e.id, e.comp)}<\/script>`}
 ${gtmHead}
 </head>
 <body>
@@ -1645,7 +1663,7 @@ function nomeArquivo(D) {
   const meses = ['Janeiro', 'Fevereiro', 'Marco', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   return 'Relatorio-NTN-' + meses[+m - 1] + '-' + a + '.html';
 }
-function gerarWeb() { atualizar(); return htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value); }
+function gerarWeb(previa) { atualizar(); return htmlWeb(modelo, { gbp: $('fzGbp').value, ads: $('fzAds').value, site: $('fzSite').value }, $('passos').value, previa); }
 function mostrarWeb() {
   if (!modelo) return;
   const e = enderecoWeb(modelo);
@@ -1657,8 +1675,15 @@ function mostrarWeb() {
   const repo = 'https://github.com/NatanGomesS1/gerador-relatorios';
   $('webPublicar').innerHTML = e ? `Publicar: toque em <b>Copiar HTML</b>, abra <a href="${repo}/new/main?filename=${encodeURIComponent(e.pasta + 'index.html')}" target="_blank" rel="noopener">criar o arquivo no GitHub</a> (primeira vez do mês) ou <a href="${repo}/edit/main/${e.pasta}index.html" target="_blank" rel="noopener">trocar o que já existe</a>, cole e toque em <b>Commit changes</b>. O link fica no ar em 1 a 2 minutos.` : '';
   $('webArquivo').innerHTML = `Arquivo: <code>${esc(nomeArquivo(modelo))}</code>. O nome do cliente não vai no nome do arquivo, porque o Analytics registra o nome do arquivo.`;
-  $("btnWebEnviar").disabled = $("btnWebBaixar").disabled = $("btnWebLink").disabled = $("btnWebCopiar").disabled = !e;
+  $("btnWebPrevia").disabled = $("btnWebEnviar").disabled = $("btnWebBaixar").disabled = $("btnWebLink").disabled = $("btnWebCopiar").disabled = !e;
 }
+$('btnWebPrevia').onclick = () => {
+  if (!modelo) return;
+  try { $('previaWeb').srcdoc = gerarWeb(true); } catch (err) { $('webAviso').textContent = err.message; return; }
+  $('previa').showModal();
+};
+$('btnPreviaFechar').onclick = () => $('previa').close();
+$('btnPreviaEnviar').onclick = () => { $('previa').close(); $('btnWebEnviar').click(); };
 $('btnWebBaixar').onclick = () => {
   if (!modelo || faltaFizemos()) return;
   atualizar();
