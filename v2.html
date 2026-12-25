@@ -1620,6 +1620,7 @@ function htmlWeb(D, fizemos, passos, previa) {
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${WEB.ga4}');<\/script>` : '';
   const clarity = !previa && WEB.clarity ? `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${WEB.clarity}");clarity('set','relatorio_id','${e.id}');<\/script>` : '';
   // Título sem o nome do cliente: o Analytics lê o título da página.
+  // A fonte carrega sem segurar a tela (media=print até chegar): em internet lenta o texto aparece antes.
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -1639,7 +1640,7 @@ function htmlWeb(D, fizemos, passos, previa) {
 <meta property="og:locale" content="pt_BR">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet"${previa ? '' : ` media="print" onload="this.media='all'"`}>
 <style>${WEB_CSS}</style>
 ${ga4}
 ${clarity}
