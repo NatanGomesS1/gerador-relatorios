@@ -911,7 +911,7 @@ function pgCapaDuo(D) {
   const duo = `<div class="duo">${blocoCanal(D, 'Anúncios no Google', a.acoes, a.prev.acoes, cpa + est)}${blocoCanal(D, 'Perfil no Google (Maps)', g.acoes, g.prev.acoes, origem.length ? cap(origem.join(', ').replace(/, ([^,]*)$/, ' e $1')) : '')}</div>
     <div class="note">${temPeloPerfil(D) ? peloPerfilTxt : 'Quem vê o anúncio às vezes chama pelo Perfil.'} Por isso não somamos os dois.</div>`;
   const logo = D.logo ? `<img class="logo" src="${D.logo}" alt="${esc(D.cliente)}">` : '';
-  const corpo = `${logo}<div class="tag">${esc(D.cliente)} · ${esc(D.periodo)}</div><h1 style="font-size:21pt">${h}</h1>${fraseServicos(D)}${sub}${duo}`;
+  const corpo = `${logo}<div class="tag">${esc(D.cliente)} · ${esc(D.periodo)}</div><h1>${h}</h1>${fraseServicos(D)}${sub}${duo}`;
   return pagina(D, 1, corpo, D.resp ? 'Preparado por ' + esc(D.resp) : esc(D.cliente)).replace(`<span>1</span>`, `<span>${esc(D.data)}</span>`);
 }
 
