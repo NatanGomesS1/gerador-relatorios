@@ -32,7 +32,7 @@ Página única que transforma a tabela de placeholders do app em relatório PDF 
 - Confere os dados e avisa só no painel, sem ir para o PDF: soma das campanhas diferente do total, partes que não fecham, falta de mês anterior ou de hipótese.
 
 **Campos opcionais da tabela** (aceita `__CAMPO__<tab>valor` ou `__CAMPO__ = valor`)
-- `__CONTATO_NOME__`: primeiro nome de quem recebe no cliente (ex.: Luiz), usado na saudação do WhatsApp. `__RESPONSAVEL__` é quem prepara (você) e vai no rodapé da capa. Sem `__CONTATO_NOME__`, o gerador usa `__PRIMEIRO_NOME__` só se ele for diferente do responsável.
+- `__CONTATO_NOME__`: primeiro nome de quem recebe no cliente (ex.: Luiz), usado na saudação do WhatsApp. Sem ele, a v2 usa `__PRIMEIRO_NOME__` (se não for o nome da empresa) e depois `__RESPONSAVEL__`, que na planilha é o contato do cliente. Na v2, quem prepara o relatório é fixo (`PREPARADO_POR`) e vai no rodapé da capa e no autor do PDF. No `index.html`, o rodapé ainda usa `__RESPONSAVEL__`.
 - `__ADS_WHATSAPP_SITE__`: WhatsApp de quem clicou no anúncio e passou pela página do site. Soma no WhatsApp do anúncio, com a nota "(N pela página do site)". Na tabela final aparece separado. No comparativo, use a linha "WhatsApp pelo site (anúncio)".
 - `__ADS_VISITAS_LOJA__`: visitas à loja estimadas pelo Google (loja física). Bloco separado na página de anúncios. **Não** entra nos contatos nem nas estimativas. No comparativo, use a linha "Visitas à loja (anúncio)".
 - `__AVISO_MUDANCA__`: uma frase sobre algo que mudou no mês (ex.: o anúncio passou a levar para a página). Aparece em destaque na página de anúncios.
