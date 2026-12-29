@@ -378,12 +378,16 @@ const curto = s => String(s || '').split('/')[0];
 /* ============================================================
    2. Modelo de dados
    ============================================================ */
+// Quem prepara o relatório: vai no rodapé da capa e no autor do PDF, igual para todos os clientes.
+const PREPARADO_POR = 'Natan Gomes';
+const ehAgencia = n => /^(natan|nathan|equipe da ag[eê]ncia)\b/i.test(String(n || '').trim());
+
 function montarModelo(P) {
   const D = { P, alertas: [] };
   D.cliente = P.__CLIENTE__ || 'Cliente';
   D.periodo = P.__PERIODO__ || '';
   D.mes = mesInfo(D.periodo);
-  D.resp = P.__RESPONSAVEL__ || '';
+  D.resp = PREPARADO_POR;
   D.data = P.__DATA_GERACAO__ || new Date().toLocaleDateString('pt-BR');
 
   // Comparativo com o mês anterior
@@ -483,11 +487,13 @@ function montarModelo(P) {
   }
   D.aviso = String(P.__AVISO_MUDANCA__ || '').trim();
   D.nota = limparNota(P.__NOTA_NUMEROS__);
-  // Nome de quem recebe: __CONTATO_NOME__; senão __PRIMEIRO_NOME__, desde que não seja o próprio responsável da agência.
-  const prim = String(P.__PRIMEIRO_NOME__ || '').trim(), resp1 = D.resp.split(/\s+/)[0] || '';
-  D.contato = String(P.__CONTATO_NOME__ || '').trim() || (prim && normTxt(prim) !== normTxt(resp1) ? prim : '');
-  // Tabela da planilha Relatórios Geral: __PRIMEIRO_NOME__ vem com o nome da empresa e __RESPONSAVEL__ com o contato do cliente.
-  if (!String(P.__CONTATO_NOME__ || '').trim() && D.resp && prim && normTxt(prim) === normTxt(D.cliente)) { D.contato = D.resp; D.resp = ''; }
+  // Nome de quem recebe, para a saudação do WhatsApp. Na planilha, __RESPONSAVEL__ é o contato do cliente e
+  // __PRIMEIRO_NOME__ pode vir com o nome da empresa. Quem prepara o relatório nunca sai desses campos.
+  const txt = k => String(P[k] || '').trim(), prim = txt('__PRIMEIRO_NOME__'), respCli = txt('__RESPONSAVEL__');
+  D.contato = txt('__CONTATO_NOME__')
+    || (prim && !ehAgencia(prim) && normTxt(prim) !== normTxt(D.cliente) ? prim : '')
+    || (respCli && !ehAgencia(respCli) ? respCli : '')
+    || (prim && !ehAgencia(prim) ? prim : '');
   validar(D);
   return D;
 }
@@ -590,7 +596,7 @@ function validar(D) {
   if (D.ads && ok(D.ads.fator)) A.push(['info', `Ads: ligações estimadas com fator ${String(D.ads.fator).replace('.', ',')}${D.ads.fatorVersao ? ' (' + D.ads.fatorVersao + ')' : ''}.${ok(D.ads.toques) ? ' Toques no botão: ' + int(D.ads.toques) + '.' : ''}`]);
   if (ok(D.avalPend) && D.avalPend > 0) A.push(['warn', `Há ${int(D.avalPend)} ${D.avalPend === 1 ? 'avaliação' : 'avaliações'} sem resposta no Perfil. Responda antes de enviar o relatório.`]);
   if (D.ads && ok(D.ads.visitas) && D.ads.visitas > 0) A.push(['info', `Visitas à loja (${int(D.ads.visitas)}) aparecem num bloco separado e não entram nos contatos nem nas estimativas.`]);
-  if (D.resp && D.contato === '' && normTxt(D.P.__PRIMEIRO_NOME__) === normTxt(D.resp.split(/\s+/)[0])) A.push(['warn', '__PRIMEIRO_NOME__ é o responsável da agência. Para a saudação do WhatsApp, mande o nome do cliente em __CONTATO_NOME__.']);
+  if (D.contato === '' && ehAgencia(D.P.__PRIMEIRO_NOME__)) A.push(['warn', '__PRIMEIRO_NOME__ é o responsável da agência. Para a saudação do WhatsApp, mande o nome do cliente em __CONTATO_NOME__.']);
 }
 
 /* ============================================================
@@ -887,7 +893,7 @@ function pgCapa(D) {
   }
   const logo = D.logo ? `<img class="logo" src="${D.logo}" alt="${esc(D.cliente)}">` : '';
   const corpo = `${logo}<div class="tag">${esc(D.cliente)} · ${esc(D.periodo)}</div><h1>${h}</h1>${fraseServicos(D)}${sub}`;
-  return pagina(D, 1, corpo, D.resp ? 'Preparado por ' + esc(D.resp) : esc(D.cliente)).replace(`<span>1</span>`, `<span>${esc(D.data)}</span>`);
+  return pagina(D, 1, corpo, 'Preparado por ' + esc(D.resp)).replace(`<span>1</span>`, `<span>${esc(D.data)}</span>`);
 }
 
 // Manchete da capa com os dois canais: diz o que cada canal fez, Anúncios e Perfil, sem somar.
@@ -929,7 +935,7 @@ function pgCapaDuo(D) {
     <div class="note">${temPeloPerfil(D) ? peloPerfilTxt : 'Quem vê o anúncio às vezes chama pelo Perfil.'} Por isso não somamos os dois.</div>`;
   const logo = D.logo ? `<img class="logo" src="${D.logo}" alt="${esc(D.cliente)}">` : '';
   const corpo = `${logo}<div class="tag">${esc(D.cliente)} · ${esc(D.periodo)}</div><h1>${h}</h1>${fraseServicos(D)}${sub}${duo}`;
-  return pagina(D, 1, corpo, D.resp ? 'Preparado por ' + esc(D.resp) : esc(D.cliente)).replace(`<span>1</span>`, `<span>${esc(D.data)}</span>`);
+  return pagina(D, 1, corpo, 'Preparado por ' + esc(D.resp)).replace(`<span>1</span>`, `<span>${esc(D.data)}</span>`);
 }
 
 function pgNota(D, n) {
@@ -1343,7 +1349,7 @@ function gerar() {
 const EXEMPLO = [
   ['__CLIENTE__', 'Auto Socorro Exemplo'],
   ['__PERIODO__', 'Outubro/2026'],
-  ['__RESPONSAVEL__', 'Equipe da agência'],
+  ['__RESPONSAVEL__', 'Natan Gomes'],
   ['__DATA_GERACAO__', '05/11/2026'],
   ['__ADS_ACOES__', '58'],
   ['__GBP_ACOES__', '41'],
@@ -1402,6 +1408,7 @@ async function baixarPdf() {
     paginas.forEach(p => p.style.zoom = 1);
     ajustarPaginas();
     const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: [108, 192] });
+    pdf.setProperties({ title: `Relatório ${modelo.cliente} · ${modelo.periodo}`, author: PREPARADO_POR });
     for (let i = 0; i < paginas.length; i++) {
       const cv = await html2canvas(paginas[i], { scale: 2.5, backgroundColor: '#ffffff', useCORS: true, logging: false });
       if (i) pdf.addPage([108, 192], 'portrait');
